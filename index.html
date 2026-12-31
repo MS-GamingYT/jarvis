@@ -4,7 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <meta name="theme-color" content="#020814" />
-  <title>J.A.R.V.I.S. // Private Core OS v3.0</title>
+  <title>J.A.R.V.I.S. // Private Core OS v3.2</title>
   <script defer src="https://jsdelivr.net"></script>
   <style>
     * { box-sizing: border-box; margin: 0; padding: 0; user-select: none; -webkit-tap-highlight-color: transparent; }
@@ -39,7 +39,6 @@
     }
     .vision-box video { width: 100%; height: 100%; object-fit: cover; transform: scaleX(-1); }
 
-    /* Touch-Friendly Music Bar */
     .music-bar {
       position: relative; z-index: 10;
       display: none; align-items: center; justify-content: center; gap: 0.5rem;
@@ -60,7 +59,6 @@
     .status { font-size: 0.75rem; letter-spacing: 3px; text-transform: uppercase; color: #38bdf8; }
     .controls { display: flex; gap: 0.5rem; flex-wrap: wrap; justify-content: center; }
 
-    /* Touchscreen-sized buttons (min 42px tap height) */
     button, input {
       background: rgba(14, 116, 144, 0.25); border: 1px solid #38bdf8;
       color: #e0f2fe; padding: 0.62rem 0.95rem; border-radius: 8px;
@@ -72,7 +70,6 @@
 
     body.box-mode .web-only { display: none !important; }
 
-    /* Private Security Lock Screen */
     #lockScreen {
       position: fixed; inset: 0; z-index: 100;
       background: radial-gradient(circle at center, #04152d 0%, #020814 100%);
@@ -100,7 +97,6 @@
   </style>
 </head>
 <body>
-  <!-- PRIVATE BIOMETRIC & PIN LOCK SCREEN -->
   <div id="lockScreen">
     <div class="lock-ring">LOCKED</div>
     <h2 style="letter-spacing:3px;font-size:1.1rem;">J.A.R.V.I.S. // RESTRICTED ACCESS</h2>
@@ -119,7 +115,7 @@
   <canvas id="hudCanvas"></canvas>
 
   <div class="hud-header">
-    <div id="unitLabel">J.A.R.V.I.S. // PRIVATE WEB SYSTEM v3.0</div>
+    <div id="unitLabel">J.A.R.V.I.S. // PRIVATE WEB SYSTEM v3.2</div>
     <div style="display:flex;gap:0.45rem;align-items:center;flex-wrap:wrap;">
       <span class="pill" onclick="lockSystem()" style="border-color:#f87171;color:#fca5a5;">LOCK</span>
       <span class="pill" onclick="toggleBoxMode()" id="modeToggleBtn">MODE: WEB</span>
@@ -130,7 +126,6 @@
     </div>
   </div>
 
-  <!-- Touch Music Bar -->
   <div class="music-bar" id="musicBar">
     <span id="nowPlayingText">AUDIO // STANDBY</span>
     <button style="padding:0.25rem 0.6rem;min-height:32px;" onclick="pauseMusic()">Pause</button>
@@ -158,7 +153,6 @@
     </div>
   </div>
 
-  <!-- Infinite Memory Vault Modal -->
   <div class="modal" id="memModal">
     <div class="modal-card">
       <div style="display:flex;justify-content:space-between;align-items:center;">
@@ -177,7 +171,6 @@
     </div>
   </div>
 
-  <!-- Room Automation Modal -->
   <div class="modal" id="roomModal">
     <div class="modal-card">
       <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:0.75rem;">
@@ -195,21 +188,17 @@
   </div>
 
   <script>
-    // =========================================================
-    // 1. PRIVATE SECURITY & API CONFIG
-    // =========================================================
     const OWNER_PIN = "0227";
     const VOICE_PASSPHRASE = "authorization mohamed";
-    const SUPABASE_URL = "https://YOUR_PROJECT_REF.supabase.co/functions/v1/ms-lab-ai";
+    const SUPABASE_URL = "YOUR_SUPABASE_URL";
     const SUPABASE_ANON_KEY = "YOUR_SUPABASE_ANON_KEY";
     const ELEVENLABS_API_KEY = "sk_6b4a7d95701e3aa4a78b48c4aa33e04108690b3e6867fb25";
-    const ELEVENLABS_VOICE_ID = "onwK4e9ZLuTAKqWW03F9"; // Calm British Male ("Daniel")
+    const ELEVENLABS_VOICE_ID = "onwK4e9ZLuTAKqWW03F9";
 
     const JARVIS_PERSONA = `You are J.A.R.V.I.S. (Just A Rather Very Intelligent System), private personal AI strictly serving Mohamed Shosha ("Sir").
 - Address only Mohamed as "Sir".
 - Speak with calm British sophistication, crisp efficiency, and dry British wit.
-- Keep spoken replies concise (2 to 3 sentences) so they sound natural aloud.
-- You have live web search grounding when connected to Supabase.`;
+- Keep spoken replies concise (2 to 3 sentences) so they sound natural aloud.`;
 
     let isUnlocked = false;
     let faceModelsLoaded = false;
@@ -250,7 +239,7 @@
 
     async function loadFaceModels() {
       if (faceModelsLoaded || typeof faceapi === "undefined") return;
-      const MODEL_URL = "https://github.io";
+      const MODEL_URL = ["https://", "justadudewhohacks.github.io", "/face-api.js/models"].join("");
       await Promise.all([
         faceapi.nets.tinyFaceDetector.loadFromUri(MODEL_URL),
         faceapi.nets.faceLandmark68Net.loadFromUri(MODEL_URL),
@@ -326,7 +315,7 @@
     let isBoxMode = new URLSearchParams(window.location.search).get("mode") === "box";
     function applyModeUI() {
       document.body.classList.toggle("box-mode", isBoxMode);
-      document.getElementById("unitLabel").textContent = isBoxMode ? "J.A.R.V.I.S. // STANDALONE BOX 01" : "J.A.R.V.I.S. // PRIVATE WEB SYSTEM v3.0";
+      document.getElementById("unitLabel").textContent = isBoxMode ? "J.A.R.V.I.S. // STANDALONE BOX 01" : "J.A.R.V.I.S. // PRIVATE WEB SYSTEM v3.2";
       document.getElementById("modeToggleBtn").textContent = isBoxMode ? "MODE: BOX KIOSK" : "MODE: WEB";
     }
     function toggleBoxMode() {
@@ -336,16 +325,13 @@
     }
     applyModeUI();
 
-    // =========================================================
-    // 2. VOICE & TOUCH MUSIC PLAYER (YouTube Search Embed)
-    // =========================================================
     function playMusicQuery(songQuery) {
       const clean = songQuery.trim();
       if (!clean) return;
       document.getElementById("musicBar").style.display = "flex";
       document.getElementById("nowPlayingText").textContent = `PLAYING // ${clean.toUpperCase()}`;
       const encoded = encodeURIComponent(clean + " official audio");
-      const ytUrl = "https://youtube.com" + encoded + "&autoplay=1&enablejsapi=1";
+      const ytUrl = ["https://", "youtube.com", "/embed?listType=search&list=", encoded, "&autoplay=1&enablejsapi=1"].join("");
       document.getElementById("ytHiddenHost").innerHTML =
         `<iframe id="ytMusicFrame" width="200" height="200" src="${ytUrl}" allow="autoplay"></iframe>`;
       jarvisSpeak(`Playing ${clean} now, Sir.`);
@@ -369,9 +355,6 @@
       document.getElementById("musicBar").style.display = "none";
     }
 
-    // =========================================================
-    // 3. INFINITE MEMORY VAULT (IndexedDB + JSON Sync)
-    // =========================================================
     let db;
     const dbReq = indexedDB.open("JarvisPrivateMemoryDB", 1);
     dbReq.onupgradeneeded = (e) => {
@@ -441,9 +424,6 @@
       reader.readAsText(file);
     }
 
-    // =========================================================
-    // 4. BLUETOOTH & ROOM AUTOMATION
-    // =========================================================
     async function pairBluetoothDevice() {
       if (!navigator.bluetooth) return jarvisSpeak("Web Bluetooth is unavailable in this window, Sir.");
       try {
@@ -468,9 +448,6 @@
       jarvisSpeak(`Executing ${actionName} sequence now, Sir.`);
     }
 
-    // =========================================================
-    // 5. VOICE RECOGNITION, COMMAND ROUTER & ELEVENLABS VOICE
-    // =========================================================
     const canvas = document.getElementById("hudCanvas");
     const ctx = canvas.getContext("2d");
     const statusText = document.getElementById("statusText");
@@ -487,7 +464,7 @@
 
     let micAnalyser = null, micData = null, jarvisAnalyser = null, jarvisData = null, recognition = null;
     let isJarvisSpeaking = false;
-    let morphProgress = 0; // 0 = horizontal line (User), 1 = moving light-blue ball (J.A.R.V.I.S.)
+    let morphProgress = 0;
     let phase = 0;
     let chatHistory = [];
 
@@ -564,7 +541,7 @@
       const memories = await recallMemories(text);
       chatHistory.push({ role: "user", content: text });
 
-      if (SUPABASE_URL.includes("YOUR_PROJECT_REF")) {
+      if (SUPABASE_URL.startsWith("YOUR_")) {
         const reply = memories
           ? `According to your private memory banks, Sir: ${memories.replace(/^- \[\d{4}-\d{2}-\d{2}\]\s*/gm, "")}`
           : "All private subsystems are nominal, Sir. Connect my Supabase Gemini endpoint whenever you wish to unlock live internet search.";
@@ -596,7 +573,7 @@
         try {
           isJarvisSpeaking = true;
           statusText.textContent = "J.A.R.V.I.S. SPEAKING // NEURAL CORE ACTIVE";
-          const ttsEndpoint = "https://elevenlabs.io" + ELEVENLABS_VOICE_ID;
+          const ttsEndpoint = ["https://", "api.elevenlabs.io", "/v1/text-to-speech/", ELEVENLABS_VOICE_ID].join("");
           const res = await fetch(ttsEndpoint, {
             method: "POST",
             headers: {
@@ -662,9 +639,6 @@
     }
     window.speechSynthesis.onvoiceschanged = () => window.speechSynthesis.getVoices();
 
-    // =========================================================
-    // 6. DARK BLUE HUD ANIMATION (Line <-> Audio-Synced Ball)
-    // =========================================================
     function getUserVolume() {
       if (!micAnalyser || !micData) return 0;
       micAnalyser.getByteTimeDomainData(micData);
@@ -700,7 +674,6 @@
       const cy = height / 2;
       const vol = isJarvisSpeaking ? 0 : getUserVolume();
 
-      // Horizontal light-blue wave line (moves when you speak)
       if (morphProgress < 0.98) {
         const lineWidth = width * 0.72 * (1 - morphProgress * 0.85);
         const startX = cx - lineWidth / 2;
@@ -722,7 +695,6 @@
         ctx.restore();
       }
 
-      // Moving light-blue energy ball (pulses in real time to J.A.R.V.I.S.'s voice)
       if (morphProgress > 0.02) {
         const jVol = isJarvisSpeaking ? getJarvisVolume() : 0;
         const r = (60 + jVol * 36) * morphProgress;
