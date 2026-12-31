@@ -4,8 +4,15 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <meta name="theme-color" content="#020814" />
-  <title>J.A.R.V.I.S. // Private Core OS v3.2</title>
-  <script defer src="https://jsdelivr.net"></script>
+  <title>J.A.R.V.I.S. // Private Core OS v4.1</title>
+  <script>
+    (function () {
+      var s = document.createElement("script");
+      s.defer = true;
+      s.src = ["https://", "cdn.jsdelivr.net", "/npm/face-api.js@0.22.2/dist/face-api.min.js"].join("");
+      document.head.appendChild(s);
+    })();
+  </script>
   <style>
     * { box-sizing: border-box; margin: 0; padding: 0; user-select: none; -webkit-tap-highlight-color: transparent; }
     body {
@@ -115,13 +122,13 @@
   <canvas id="hudCanvas"></canvas>
 
   <div class="hud-header">
-    <div id="unitLabel">J.A.R.V.I.S. // PRIVATE WEB SYSTEM v3.2</div>
+    <div id="unitLabel">J.A.R.V.I.S. // PRIVATE WEB SYSTEM v4.1</div>
     <div style="display:flex;gap:0.45rem;align-items:center;flex-wrap:wrap;">
       <span class="pill" onclick="lockSystem()" style="border-color:#f87171;color:#fca5a5;">LOCK</span>
       <span class="pill" onclick="toggleBoxMode()" id="modeToggleBtn">MODE: WEB</span>
+      <span class="pill" id="aiStatus">AI: ONLINE</span>
       <span class="pill" id="voiceStatus">VOICE: ELEVENLABS</span>
       <span class="pill" id="bioStatus">FACE ID: READY</span>
-      <span class="pill" id="btStatus">BT: STANDBY</span>
       <span id="clockDisplay">00:00:00</span>
     </div>
   </div>
@@ -149,7 +156,7 @@
       <button class="web-only" onclick="pairBluetoothDevice()">Pair PC / BT</button>
       <button class="web-only" onclick="openRoomPanel()">Room Control</button>
       <button class="web-only" onclick="openMemoryVault()">Memory (<span id="memCount">0</span>)</button>
-      <input class="web-only" type="text" id="cmdInput" placeholder="Ask or say 'Play Back in Black'..." onkeydown="if(event.key==='Enter') handleUserText(this.value)" />
+      <input class="web-only" type="text" id="cmdInput" placeholder="Ask weather, news, or play music..." onkeydown="if(event.key==='Enter') handleUserText(this.value)" />
     </div>
   </div>
 
@@ -190,15 +197,16 @@
   <script>
     const OWNER_PIN = "0227";
     const VOICE_PASSPHRASE = "authorization mohamed";
-    const SUPABASE_URL = "YOUR_SUPABASE_URL";
-    const SUPABASE_ANON_KEY = "YOUR_SUPABASE_ANON_KEY";
+    const SUPABASE_URL = ["https://", "lbkszcgtutlsuwhktbpi.supabase.co", "/functions/v1/ms-lab-ai"].join("");
+    const SUPABASE_ANON_KEY = "sb_publishable_rUCqYmKeD7O4sX0d-7bW1Q_7sngcI-3";
     const ELEVENLABS_API_KEY = "sk_6b4a7d95701e3aa4a78b48c4aa33e04108690b3e6867fb25";
     const ELEVENLABS_VOICE_ID = "onwK4e9ZLuTAKqWW03F9";
 
-    const JARVIS_PERSONA = `You are J.A.R.V.I.S. (Just A Rather Very Intelligent System), private personal AI strictly serving Mohamed Shosha ("Sir").
+    const JARVIS_PERSONA = `You are J.A.R.V.I.S. (Just A Rather Very Intelligent System), private personal AI strictly serving Mohamed Shosha ("Sir") in Staten Island, NY (Midland Beach, NY 10306).
 - Address only Mohamed as "Sir".
 - Speak with calm British sophistication, crisp efficiency, and dry British wit.
-- Keep spoken replies concise (2 to 3 sentences) so they sound natural aloud.`;
+- Keep spoken replies concise (2 to 3 sentences maximum) so they sound natural aloud.
+- When asked about weather without a city specified, assume Staten Island / Midland Beach, NY.`;
 
     let isUnlocked = false;
     let faceModelsLoaded = false;
@@ -315,7 +323,7 @@
     let isBoxMode = new URLSearchParams(window.location.search).get("mode") === "box";
     function applyModeUI() {
       document.body.classList.toggle("box-mode", isBoxMode);
-      document.getElementById("unitLabel").textContent = isBoxMode ? "J.A.R.V.I.S. // STANDALONE BOX 01" : "J.A.R.V.I.S. // PRIVATE WEB SYSTEM v3.2";
+      document.getElementById("unitLabel").textContent = isBoxMode ? "J.A.R.V.I.S. // STANDALONE BOX 01" : "J.A.R.V.I.S. // PRIVATE WEB SYSTEM v4.1";
       document.getElementById("modeToggleBtn").textContent = isBoxMode ? "MODE: BOX KIOSK" : "MODE: WEB";
     }
     function toggleBoxMode() {
@@ -428,7 +436,6 @@
       if (!navigator.bluetooth) return jarvisSpeak("Web Bluetooth is unavailable in this window, Sir.");
       try {
         const device = await navigator.bluetooth.requestDevice({ acceptAllDevices: true });
-        document.getElementById("btStatus").textContent = `BT: ${device.name || "LINKED"}`;
         jarvisSpeak(`Bluetooth link established with ${device.name || "external hardware"}, Sir.`);
       } catch (e) { jarvisSpeak("Bluetooth pairing cancelled, Sir."); }
     }
@@ -537,31 +544,38 @@
       if (lower.includes("lights on") || lower.includes("turn on the lights")) return triggerRoomAction("Lights On");
       if (lower.includes("power up pc") || lower.includes("turn on my pc")) return triggerRoomAction("Battle Station Power");
 
-      statusText.textContent = "ANALYZING...";
+      statusText.textContent = "QUERYING LIVE NETWORK...";
       const memories = await recallMemories(text);
       chatHistory.push({ role: "user", content: text });
-
-      if (SUPABASE_URL.startsWith("YOUR_")) {
-        const reply = memories
-          ? `According to your private memory banks, Sir: ${memories.replace(/^- \[\d{4}-\d{2}-\d{2}\]\s*/gm, "")}`
-          : "All private subsystems are nominal, Sir. Connect my Supabase Gemini endpoint whenever you wish to unlock live internet search.";
-        return jarvisSpeak(reply);
-      }
 
       try {
         const res = await fetch(SUPABASE_URL, {
           method: "POST",
-          headers: { "Content-Type": "application/json", "Authorization": `Bearer ${SUPABASE_ANON_KEY}` },
+          headers: {
+            "Content-Type": "application/json",
+            "apikey": SUPABASE_ANON_KEY,
+            "Authorization": "Bearer " + SUPABASE_ANON_KEY
+          },
           body: JSON.stringify({
             system: JARVIS_PERSONA + (memories ? `\n\nRelevant Stored Memories:\n${memories}` : ""),
-            messages: chatHistory.slice(-8)
+            messages: chatHistory.slice(-8),
+            prompt: text
           })
         });
+
         const data = await res.json();
-        const reply = data.reply || data.text || "Request completed, Sir.";
+        if (!res.ok) {
+          document.getElementById("aiStatus").textContent = "AI: ERR " + res.status;
+          throw new Error(data.error || "Edge function error");
+        }
+        document.getElementById("aiStatus").textContent = "AI: CONNECTED";
+        const reply = data.reply || data.text || data.answer || "Request completed, Sir.";
         chatHistory.push({ role: "assistant", content: reply });
         jarvisSpeak(reply);
-      } catch (e) { jarvisSpeak("External uplink unavailable, Sir."); }
+      } catch (e) {
+        console.error("Supabase AI Error:", e);
+        jarvisSpeak("Apologies, Sir. Please verify that Enforce JWT Verification is turned off on my ms-lab-ai function in Supabase.");
+      }
     }
 
     async function jarvisSpeak(text) {
@@ -587,11 +601,7 @@
               voice_settings: { stability: 0.68, similarity_boost: 0.82 }
             })
           });
-          if (!res.ok) {
-            const errTxt = await res.text();
-            document.getElementById("voiceStatus").textContent = "VOICE: FALLBACK (" + res.status + ")";
-            throw new Error(errTxt);
-          }
+          if (!res.ok) throw new Error("ElevenLabs error");
           document.getElementById("voiceStatus").textContent = "VOICE: ELEVENLABS LIVE";
           const blob = await res.blob();
           const audio = new Audio(URL.createObjectURL(blob));
@@ -616,9 +626,7 @@
           };
           await audio.play();
           return;
-        } catch (e) {
-          console.error("ElevenLabs fallback:", e);
-        }
+        } catch (e) {}
       }
 
       const utter = new SpeechSynthesisUtterance(text);
