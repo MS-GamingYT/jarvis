@@ -4,7 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <meta name="theme-color" content="#020814" />
-  <title>J.A.R.V.I.S. // Mark VII Core OS v9.0</title>
+  <title>J.A.R.V.I.S. // Mark VII Dual-Mode OS v10.0</title>
   <script>
     (function () {
       var s = document.createElement("script");
@@ -117,24 +117,12 @@
     button { cursor: pointer; transition: 0.2s; }
     button:hover, button:active { background: var(--hud-dim); box-shadow: 0 0 16px var(--hud-glow); }
 
-    .ptt-btn {
-      border-radius: 999px;
-      padding: 0.5rem 1.35rem;
-      font-weight: 600;
-      letter-spacing: 2px;
-    }
-    .ptt-btn.listening {
-      background: var(--hud-primary);
-      color: #020814;
-      box-shadow: 0 0 24px var(--hud-glow);
-    }
-
     .sys-trigger {
       position: fixed; bottom: 1.25rem; right: 1.25rem; z-index: 25;
       padding: 0.45rem 0.9rem; font-size: 0.72rem; border-radius: 999px;
       background: rgba(4, 21, 45, 0.88);
     }
-    body.box-mode .web-only { display: none !important; }
+    body.device-mode .web-only { display: none !important; }
 
     .sys-drawer {
       position: fixed; bottom: 4.2rem; right: 1.25rem; z-index: 30;
@@ -179,6 +167,7 @@
   <div class="corner c-tl"></div><div class="corner c-tr"></div>
   <div class="corner c-bl"></div><div class="corner c-br"></div>
 
+  <!-- Private Biometric Lock Screen (Passcode hidden) -->
   <div id="lockScreen">
     <div class="lock-ring" id="lockRing">
       <span id="lockRingLabel">RESTRICTED</span>
@@ -197,12 +186,13 @@
     <div id="lockFeedback" style="font-size:0.76rem;color:var(--hud-primary);letter-spacing:1.5px;"></div>
   </div>
 
-  <canvas id="hudCanvas" onclick="handleCanvasTap()"></canvas>
+  <!-- Tap Core Anytime to Interrupt Speech -->
+  <canvas id="hudCanvas" onclick="interruptJarvis(true)"></canvas>
 
   <div class="hud-header">
     <div id="unitLabel"><span class="dot"></span>J.A.R.V.I.S. // MARK VII</div>
     <div class="telemetry-group">
-      <span id="modeBadge">MODE: WAKE-WORD</span>
+      <span id="runtimeBadge">ENV: WEB CLIENT</span>
       <span id="audioRouteBadge">AUDIO: SYSTEM</span>
       <span id="batBadge">PWR: 100%</span>
       <span id="aiStatus">NET: READY</span>
@@ -231,18 +221,15 @@
     <div class="primary-actions" id="engageBar">
       <button onclick="bootJarvis()" id="engageBtn">ENGAGE CORE</button>
     </div>
-    <div class="primary-actions" id="activeTalkBar" style="display:none;">
-      <button class="ptt-btn" id="pttBtn" onclick="triggerDirectListen()">TAP TO SPEAK (OR SPACEBAR)</button>
-    </div>
   </div>
 
-  <button class="sys-trigger web-only" onclick="toggleSysDrawer()">SYS // &#9776;</button>
-  <div class="sys-drawer web-only" id="sysDrawer">
+  <button class="sys-trigger" onclick="toggleSysDrawer()">SYS // &#9776;</button>
+  <div class="sys-drawer" id="sysDrawer">
     <div style="display:flex;justify-content:space-between;align-items:center;font-size:0.72rem;letter-spacing:2px;">
       <span>SUBSYSTEM CONTROLS</span>
       <span style="cursor:pointer;color:#f87171;" onclick="lockSystem()">[LOCK NOW]</span>
     </div>
-    <input type="text" id="cmdInput" placeholder="Type any question or command..." onkeydown="if(event.key==='Enter') handleUserText(this.value, true)" />
+    <input type="text" id="cmdInput" placeholder="Ask anything or give any command..." onkeydown="if(event.key==='Enter') handleUserText(this.value, true)" />
     <div class="sys-grid">
       <button onclick="toggleListenMode()" id="wakeModeBtn">Wake-Word: ON</button>
       <button onclick="enrollOwnerFace()">Enroll Face ID</button>
@@ -251,7 +238,7 @@
       <button onclick="toggleCamera()">Optical Cam</button>
       <button onclick="toggleHudTheme()">HUD: Cyan/Gold</button>
       <button onclick="openRoomPanel()">Room Control</button>
-      <button onclick="toggleBoxMode()" id="modeToggleBtn">Box Preview</button>
+      <button onclick="toggleDeviceMode()" id="modeToggleBtn">Device Preview</button>
     </div>
   </div>
 
@@ -290,6 +277,9 @@
   </div>
 
   <script>
+    // =========================================================
+    // 1. DUAL-MODE CONFIGURATION (Web + Standalone Device)
+    // =========================================================
     const OWNER_PIN = "0227";
     const SUPABASE_URL = ["https://", "lbkszcgtutlsuwhktbpi.supabase.co", "/functions/v1/ms-lab-ai"].join("");
     const SUPABASE_ANON_KEY = "sb_publishable_rUCqYmKeD7O4sX0d-7bW1Q_7sngcI-3";
@@ -303,9 +293,30 @@
 
     let isUnlocked = false;
     let requireWakeWord = true;
-    let directListenActive = false;
     let faceModelsLoaded = false;
     let ownerFaceDescriptor = null;
+
+    // Auto-detect if running inside standalone hardware wrapper (pywebview) or ?mode=device
+    let isDeviceMode = Boolean(window.pywebview) || new URLSearchParams(window.location.search).get("mode") === "device";
+
+    function applyRuntimeMode() {
+      document.body.classList.toggle("device-mode", isDeviceMode);
+      document.getElementById("unitLabel").innerHTML = isDeviceMode
+        ? '<span class="dot"></span>J.A.R.V.I.S. // UNIT 01'
+        : '<span class="dot"></span>J.A.R.V.I.S. // MARK VII';
+      document.getElementById("runtimeBadge").textContent = isDeviceMode ? "ENV: STANDALONE UNIT" : "ENV: WEB CLIENT";
+    }
+    function toggleDeviceMode() {
+      isDeviceMode = !isDeviceMode;
+      applyRuntimeMode();
+      showToast(isDeviceMode ? "Standalone Device HUD Active" : "Web Client HUD Active");
+    }
+    window.addEventListener("pywebviewready", () => {
+      isDeviceMode = true;
+      applyRuntimeMode();
+      showToast("Hardware Bridge Linked");
+    });
+    applyRuntimeMode();
 
     function showToast(msg) {
       const t = document.getElementById("holoToast");
@@ -328,7 +339,6 @@
     function toggleListenMode() {
       requireWakeWord = !requireWakeWord;
       document.getElementById("wakeModeBtn").textContent = requireWakeWord ? "Wake-Word: ON" : "Wake-Word: OFF";
-      document.getElementById("modeBadge").textContent = requireWakeWord ? "MODE: WAKE-WORD" : "MODE: OPEN MIC";
       showToast(requireWakeWord ? "Say 'Jarvis' + Command" : "Open Mic Listening Active");
     }
 
@@ -358,6 +368,9 @@
       detectAudioOutput();
     }
 
+    // =========================================================
+    // 2. BIOMETRIC SECURITY & LIVE CIRCULAR FACE SCANNER
+    // =========================================================
     const savedFace = localStorage.getItem("jarvis_owner_face_descriptor");
     if (savedFace) {
       ownerFaceDescriptor = new Float32Array(JSON.parse(savedFace));
@@ -493,21 +506,17 @@
       jarvisSpeak("Security lockdown engaged, Sir.");
     }
 
-    let isBoxMode = new URLSearchParams(window.location.search).get("mode") === "box";
-    function applyModeUI() {
-      document.body.classList.toggle("box-mode", isBoxMode);
-      document.getElementById("unitLabel").innerHTML = isBoxMode
-        ? '<span class="dot"></span>J.A.R.V.I.S. // BOX 01'
-        : '<span class="dot"></span>J.A.R.V.I.S. // MARK VII';
-    }
-    function toggleBoxMode() {
-      isBoxMode = !isBoxMode;
-      applyModeUI();
-      showToast(isBoxMode ? "Box Kiosk Mode Active" : "Web Mode Active");
-    }
-    applyModeUI();
-
+    // =========================================================
+    // 3. DUAL-MODE OPTICAL VISION, MUSIC & HARDWARE RELAYS
+    // =========================================================
     async function captureOpticalFrame() {
+      // Use standalone device OpenCV camera if running inside jarvis_device.py
+      if (window.pywebview && window.pywebview.api && window.pywebview.api.capture_hardware_camera) {
+        const hwFrame = await window.pywebview.api.capture_hardware_camera();
+        if (hwFrame) return hwFrame;
+      }
+
+      // Otherwise use browser webcam
       const box = document.getElementById("visionBox");
       const video = document.getElementById("webcam");
       if (!video.srcObject) {
@@ -616,6 +625,9 @@
       return text;
     }
 
+    // =========================================================
+    // 4. INFINITE AUTO-MEMORY VAULT (IndexedDB)
+    // =========================================================
     let db;
     const dbReq = indexedDB.open("JarvisPrivateMemoryDB", 1);
     dbReq.onupgradeneeded = (e) => {
@@ -702,6 +714,13 @@
       showToast("Room Webhook Saved");
     }
     async function triggerRoomAction(actionName, silent = false) {
+      // Trigger real GPIO pins if running on Raspberry Pi standalone hardware
+      if (window.pywebview && window.pywebview.api && window.pywebview.api.trigger_gpio_relay) {
+        if (/lights on/i.test(actionName)) await window.pywebview.api.trigger_gpio_relay("lights", "on");
+        if (/lights off/i.test(actionName)) await window.pywebview.api.trigger_gpio_relay("lights", "off");
+        if (/pc power/i.test(actionName)) await window.pywebview.api.trigger_gpio_relay("pc", "pulse");
+      }
+      // Also fire optional Home Assistant / Smart Plug webhook
       const url = localStorage.getItem("jarvis_room_webhook");
       if (url) {
         try { await fetch(url, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ action: actionName }) }); } catch (e) {}
@@ -710,6 +729,9 @@
       if (!silent) jarvisSpeak(`Executing ${actionName} sequence now, Sir.`);
     }
 
+    // =========================================================
+    // 5. CONTINUOUS VOICE RECOGNITION & STREAMING ELEVENLABS
+    // =========================================================
     const canvas = document.getElementById("hudCanvas");
     const ctx = canvas.getContext("2d");
     const statusText = document.getElementById("statusText");
@@ -748,39 +770,14 @@
       if (announce) showToast("Vocal Output Interrupted");
     }
 
-    function triggerDirectListen() {
-      if (!isUnlocked) return;
-      interruptJarvis(false);
-      directListenActive = true;
-      const btn = document.getElementById("pttBtn");
-      btn.classList.add("listening");
-      btn.textContent = "LISTENING NOW — SPEAK COMMAND...";
-      statusText.textContent = "DIRECT VOICE CHANNEL OPEN // SPEAK NOW";
-      if (recognition) {
-        try { recognition.stop(); } catch (e) {}
-        setTimeout(() => { try { recognition.start(); } catch (e) {} }, 120);
-      }
-    }
-
-    function handleCanvasTap() {
-      if (isJarvisSpeaking) interruptJarvis(true);
-      else if (isUnlocked) triggerDirectListen();
-    }
-
     document.addEventListener("keydown", (e) => {
-      if (document.activeElement && ["INPUT", "TEXTAREA"].includes(document.activeElement.tagName)) return;
       if (e.key === "Escape") interruptJarvis(true);
-      if (e.code === "Space" && isUnlocked) {
-        e.preventDefault();
-        triggerDirectListen();
-      }
     });
 
     async function bootJarvis() {
       if (!isUnlocked) return;
       detectAudioOutput();
       document.getElementById("engageBar").style.display = "none";
-      document.getElementById("activeTalkBar").style.display = "flex";
 
       try {
         const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
@@ -800,9 +797,9 @@
         recognition.interimResults = true;
 
         recognition.onstart = () => {
-          if (!isJarvisSpeaking && isUnlocked && !directListenActive) {
+          if (!isJarvisSpeaking && isUnlocked) {
             statusText.textContent = requireWakeWord
-              ? "ACTIVE STANDBY // SAY 'JARVIS' OR PRESS SPACEBAR"
+              ? "ACTIVE STANDBY // SAY 'JARVIS' + COMMAND"
               : "OPEN MIC // SPEAK ANY COMMAND";
           }
         };
@@ -827,19 +824,11 @@
           const spoken = finalText.trim();
           const lower = spoken.toLowerCase();
 
-          const wasDirect = directListenActive;
-          if (directListenActive) {
-            directListenActive = false;
-            const btn = document.getElementById("pttBtn");
-            btn.classList.remove("listening");
-            btn.textContent = "TAP TO SPEAK (OR SPACEBAR)";
-          }
-
           if (isJarvisSpeaking && /\bjarvis\b/.test(lower)) {
             interruptJarvis(true);
           }
 
-          if (!wasDirect && requireWakeWord && !lower.includes("jarvis")) return;
+          if (requireWakeWord && !lower.includes("jarvis")) return;
 
           const cleanedCmd = spoken.replace(/^.*?\bjarvis\b[,:\s]*/i, "").trim();
           if (!cleanedCmd || /^(stop|quiet|shut up|never mind)$/i.test(cleanedCmd)) {
@@ -858,7 +847,7 @@
         };
         recognition.start();
       }
-      jarvisSpeak("Mark Seven core online. Press spacebar or say Jarvis anytime, Sir.");
+      jarvisSpeak("Mark Seven core online. Dual-mode neural and optical systems ready, Sir.");
     }
 
     async function toggleCamera() {
@@ -971,7 +960,7 @@
         if (isMusicPlaying) ytCmd("setVolume", [100]);
         if (isUnlocked) {
           statusText.textContent = requireWakeWord
-            ? "ACTIVE STANDBY // SAY 'JARVIS' OR PRESS SPACEBAR"
+            ? "ACTIVE STANDBY // SAY 'JARVIS' + COMMAND"
             : "OPEN MIC // SPEAK ANY COMMAND";
         }
       };
@@ -1024,6 +1013,9 @@
     }
     window.speechSynthesis.onvoiceschanged = () => window.speechSynthesis.getVoices();
 
+    // =========================================================
+    // 6. MOVIE MARK VII 3D WIREFRAME HUD RENDERER (60 FPS)
+    // =========================================================
     function getUserVolume() {
       if (!micAnalyser || !micData) return 0;
       micAnalyser.getByteTimeDomainData(micData);
