@@ -4,7 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <meta name="theme-color" content="#020814" />
-  <title>J.A.R.V.I.S. // Mark VII Dual-Mode OS v10.1</title>
+  <title>J.A.R.V.I.S. // Mark VII Dual-Mode OS v10.2</title>
   <script>
     (function () {
       var s = document.createElement("script");
@@ -167,7 +167,6 @@
   <div class="corner c-tl"></div><div class="corner c-tr"></div>
   <div class="corner c-bl"></div><div class="corner c-br"></div>
 
-  <!-- Private Biometric Lock Screen -->
   <div id="lockScreen">
     <div class="lock-ring" id="lockRing">
       <span id="lockRingLabel">RESTRICTED</span>
@@ -186,7 +185,6 @@
     <div id="lockFeedback" style="font-size:0.76rem;color:var(--hud-primary);letter-spacing:1.5px;"></div>
   </div>
 
-  <!-- Tap Core Anytime to Interrupt Speech -->
   <canvas id="hudCanvas" onclick="interruptJarvis(true)"></canvas>
 
   <div class="hud-header">
@@ -278,9 +276,6 @@
   </div>
 
   <script>
-    // =========================================================
-    // 1. DUAL-MODE CONFIGURATION (Web + Standalone Device)
-    // =========================================================
     const OWNER_PIN = "0227";
     const SUPABASE_URL = ["https://", "lbkszcgtutlsuwhktbpi.supabase.co", "/functions/v1/ms-lab-ai"].join("");
     const SUPABASE_ANON_KEY = "sb_publishable_rUCqYmKeD7O4sX0d-7bW1Q_7sngcI-3";
@@ -380,9 +375,6 @@
       } catch (e) {}
     }
 
-    // =========================================================
-    // 2. BIOMETRIC SECURITY & LIVE CIRCULAR FACE SCANNER
-    // =========================================================
     const savedFace = localStorage.getItem("jarvis_owner_face_descriptor");
     if (savedFace) {
       ownerFaceDescriptor = new Float32Array(JSON.parse(savedFace));
@@ -518,9 +510,6 @@
       jarvisSpeak("Security lockdown engaged, Sir.");
     }
 
-    // =========================================================
-    // 3. DUAL-MODE OPTICAL VISION, MUSIC & HARDWARE RELAYS
-    // =========================================================
     async function captureOpticalFrame() {
       if (window.pywebview && window.pywebview.api && window.pywebview.api.capture_hardware_camera) {
         const hwFrame = await window.pywebview.api.capture_hardware_camera();
@@ -635,9 +624,6 @@
       return text;
     }
 
-    // =========================================================
-    // 4. INFINITE AUTO-MEMORY VAULT (IndexedDB)
-    // =========================================================
     let db;
     const dbReq = indexedDB.open("JarvisPrivateMemoryDB", 1);
     dbReq.onupgradeneeded = (e) => {
@@ -737,9 +723,6 @@
       if (!silent) jarvisSpeak(`Executing ${actionName} sequence now, Sir.`);
     }
 
-    // =========================================================
-    // 5. CONTINUOUS VOICE RECOGNITION & STREAMING ELEVENLABS
-    // =========================================================
     const canvas = document.getElementById("hudCanvas");
     const ctx = canvas.getContext("2d");
     const statusText = document.getElementById("statusText");
@@ -855,7 +838,7 @@
         };
         recognition.start();
       }
-      jarvisSpeak("Mark Seven core online. Dual-mode neural and optical systems ready, Sir.");
+      jarvisSpeak("Mark Seven core online. Unlimited British neural voice and optical sensors ready, Sir.");
     }
 
     async function toggleCamera() {
@@ -933,24 +916,43 @@
       }
     }
 
+    // Zero-Limit British Voice Cascade: ElevenLabs -> Unlimited Neural UK Voice (en-GB-RyanNeural)
     async function fetchElevenLabsChunk(sentence) {
-      const ttsEndpoint = ["https://", "api.elevenlabs.io", "/v1/text-to-speech/", ELEVENLABS_VOICE_ID].join("");
-      const res = await fetch(ttsEndpoint, {
+      if (ELEVENLABS_API_KEY && ELEVENLABS_API_KEY.startsWith("sk_")) {
+        try {
+          const ttsEndpoint = ["https://", "api.elevenlabs.io", "/v1/text-to-speech/", ELEVENLABS_VOICE_ID].join("");
+          const res = await fetch(ttsEndpoint, {
+            method: "POST",
+            headers: {
+              "xi-api-key": ELEVENLABS_API_KEY,
+              "Content-Type": "application/json",
+              "Accept": "audio/mpeg"
+            },
+            body: JSON.stringify({
+              text: sentence,
+              model_id: "eleven_turbo_v2_5",
+              voice_settings: { stability: 0.68, similarity_boost: 0.82 }
+            })
+          });
+          if (res.ok) {
+            const blob = await res.blob();
+            return URL.createObjectURL(blob);
+          }
+        } catch (e) {}
+      }
+
+      const fbRes = await fetch(SUPABASE_URL, {
         method: "POST",
         headers: {
-          "xi-api-key": ELEVENLABS_API_KEY,
           "Content-Type": "application/json",
-          "Accept": "audio/mpeg"
+          "apikey": SUPABASE_ANON_KEY,
+          "Authorization": "Bearer " + SUPABASE_ANON_KEY
         },
-        body: JSON.stringify({
-          text: sentence,
-          model_id: "eleven_turbo_v2_5",
-          voice_settings: { stability: 0.68, similarity_boost: 0.82 }
-        })
+        body: JSON.stringify({ action: "tts", text: sentence })
       });
-      if (!res.ok) throw new Error("ElevenLabs error");
-      const blob = await res.blob();
-      return URL.createObjectURL(blob);
+      const fbData = await fbRes.json();
+      if (!fbData.audioBase64) throw new Error("Neural TTS unavailable");
+      return "data:audio/mpeg;base64," + fbData.audioBase64;
     }
 
     async function jarvisSpeak(text) {
@@ -973,41 +975,39 @@
         }
       };
 
-      if (ELEVENLABS_API_KEY && ELEVENLABS_API_KEY.startsWith("sk_")) {
-        try {
-          isJarvisSpeaking = true;
-          statusText.textContent = "J.A.R.V.I.S. // SPEAKING (TAP CORE TO INTERRUPT)";
+      try {
+        isJarvisSpeaking = true;
+        statusText.textContent = "J.A.R.V.I.S. // SPEAKING (TAP CORE TO INTERRUPT)";
 
-          const sentences = text.match(/[^.!?]+[.!?]+|[^.!?]+$/g)?.map(s => s.trim()).filter(Boolean) || [text];
-          const chunkPromises = sentences.map(s => fetchElevenLabsChunk(s));
+        const sentences = text.match(/[^.!?]+[.!?]+|[^.!?]+$/g)?.map(s => s.trim()).filter(Boolean) || [text];
+        const chunkPromises = sentences.map(s => fetchElevenLabsChunk(s));
 
-          for (let i = 0; i < chunkPromises.length; i++) {
-            if (myToken !== speechQueueToken) return;
-            const audioUrl = await chunkPromises[i];
-            if (myToken !== speechQueueToken) return;
+        for (let i = 0; i < chunkPromises.length; i++) {
+          if (myToken !== speechQueueToken) return;
+          const audioUrl = await chunkPromises[i];
+          if (myToken !== speechQueueToken) return;
 
-            await new Promise((resolve) => {
-              const audio = new Audio(audioUrl);
-              currentAudioObj = audio;
-              try {
-                const actx = new (window.AudioContext || window.webkitAudioContext)();
-                const src = actx.createMediaElementSource(audio);
-                jarvisAnalyser = actx.createAnalyser();
-                jarvisAnalyser.fftSize = 128;
-                src.connect(jarvisAnalyser);
-                jarvisAnalyser.connect(actx.destination);
-                jarvisData = new Uint8Array(jarvisAnalyser.frequencyBinCount);
-              } catch (e) {}
+          await new Promise((resolve) => {
+            const audio = new Audio(audioUrl);
+            currentAudioObj = audio;
+            try {
+              const actx = new (window.AudioContext || window.webkitAudioContext)();
+              const src = actx.createMediaElementSource(audio);
+              jarvisAnalyser = actx.createAnalyser();
+              jarvisAnalyser.fftSize = 128;
+              src.connect(jarvisAnalyser);
+              jarvisAnalyser.connect(actx.destination);
+              jarvisData = new Uint8Array(jarvisAnalyser.frequencyBinCount);
+            } catch (e) {}
 
-              audio.onended = resolve;
-              audio.onerror = resolve;
-              audio.play().catch(resolve);
-            });
-          }
-          finishAll();
-          return;
-        } catch (e) {}
-      }
+            audio.onended = resolve;
+            audio.onerror = resolve;
+            audio.play().catch(resolve);
+          });
+        }
+        finishAll();
+        return;
+      } catch (e) {}
 
       const utter = new SpeechSynthesisUtterance(text);
       const voices = window.speechSynthesis.getVoices();
@@ -1021,9 +1021,6 @@
     }
     window.speechSynthesis.onvoiceschanged = () => window.speechSynthesis.getVoices();
 
-    // =========================================================
-    // 6. MOVIE MARK VII 3D WIREFRAME HUD RENDERER (60 FPS)
-    // =========================================================
     function getUserVolume() {
       if (!micAnalyser || !micData) return 0;
       micAnalyser.getByteTimeDomainData(micData);
@@ -1191,6 +1188,7 @@
         ctx.stroke();
         ctx.setLineDash([]);
 
+        const grad = ctx.createRadialGradient(bx - r * 0.25, by - r * 0
         const grad = ctx.createRadialGradient(bx - r * 0.25, by - r * 0.25, r * 0.08, bx, by, r);
         grad.addColorStop(0, "#ffffff");
         grad.addColorStop(0.38, primaryHex);
