@@ -4,7 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <meta name="theme-color" content="#020814" />
-  <title>J.A.R.V.I.S. // Mark VII Core OS v5.1</title>
+  <title>J.A.R.V.I.S. // Mark VII Core OS v5.3</title>
   <script>
     (function () {
       var s = document.createElement("script");
@@ -143,14 +143,15 @@
   <div class="corner c-tl"></div><div class="corner c-tr"></div>
   <div class="corner c-bl"></div><div class="corner c-br"></div>
 
+  <!-- Private Lock Screen (Passcode completely hidden from screen) -->
   <div id="lockScreen">
     <div class="lock-ring">RESTRICTED</div>
     <h2 style="letter-spacing:3.5px;font-size:1.05rem;">J.A.R.V.I.S. // MARK VII SECURITY</h2>
     <p id="lockSubtext" style="font-size:0.82rem;color:#93c5fd;max-width:420px;">
-      Authorized access strictly for Mohamed Shosha. Enter PIN or speak "0227".
+      Authorized personnel only. Biometric or security passcode verification required.
     </p>
     <div style="display:flex;gap:0.5rem;flex-wrap:wrap;justify-content:center;">
-      <input type="password" id="pinInput" placeholder="Enter PIN..." style="width:170px;user-select:text;" onkeydown="if(event.key==='Enter') checkPinUnlock()" />
+      <input type="password" id="pinInput" placeholder="Security Passcode..." style="width:185px;user-select:text;" onkeydown="if(event.key==='Enter') checkPinUnlock()" />
       <button onclick="checkPinUnlock()">UNLOCK</button>
       <button onclick="startVoiceUnlock()">VOICE ID</button>
       <button id="faceScanBtn" style="display:none;" onclick="verifyOwnerFace()">FACE SCAN</button>
@@ -163,6 +164,7 @@
   <div class="hud-header">
     <div id="unitLabel"><span class="dot"></span>J.A.R.V.I.S. // MARK VII</div>
     <div class="telemetry-group">
+      <span id="voiceBioBadge">VOICEPRINT: OPEN</span>
       <span id="audioRouteBadge">AUDIO: SYSTEM</span>
       <span id="aiStatus">NET: READY</span>
       <span id="clockDisplay">00:00:00</span>
@@ -195,17 +197,17 @@
   <div class="sys-drawer web-only" id="sysDrawer">
     <div style="display:flex;justify-content:space-between;align-items:center;font-size:0.72rem;letter-spacing:2px;">
       <span>SUBSYSTEM CONTROLS</span>
-      <span style="cursor:pointer;color:#f87171;" onclick="lockSystem()">[LOCK]</span>
+      <span style="cursor:pointer;color:#f87171;" onclick="lockSystem()">[LOCK NOW]</span>
     </div>
     <input type="text" id="cmdInput" placeholder="Type command or query..." onkeydown="if(event.key==='Enter') handleUserText(this.value, true)" />
     <div class="sys-grid">
+      <button onclick="enrollOwnerVoiceprint()">Enroll Voice ID</button>
+      <button onclick="enrollOwnerFace()">Enroll Face ID</button>
       <button onclick="promptPlayMusic()">Play Music</button>
       <button onclick="openMemoryVault()">Memory (<span id="memCount">0</span>)</button>
-      <button onclick="enrollOwnerFace()">Enroll Face ID</button>
       <button onclick="toggleCamera()">Optical Cam</button>
       <button onclick="pairBluetoothDevice()">Bluetooth Link</button>
       <button onclick="openRoomPanel()">Room Control</button>
-      <button onclick="toggleWakeWord()" id="wakeBtn">Wake: ON</button>
       <button onclick="toggleBoxMode()" id="modeToggleBtn">Box Preview</button>
     </div>
   </div>
@@ -261,6 +263,17 @@
     let faceModelsLoaded = false;
     let ownerFaceDescriptor = null;
 
+    // Owner Voiceprint Biometric Profile (32-band normalized vocal spectrum)
+    let ownerVoiceprint = null;
+    let liveSpeechSpectrumSamples = [];
+    let isEnrollingVoice = false;
+
+    const savedVoiceprint = localStorage.getItem("jarvis_owner_voiceprint");
+    if (savedVoiceprint) {
+      ownerVoiceprint = JSON.parse(savedVoiceprint);
+      document.getElementById("voiceBioBadge").textContent = "VOICEPRINT: LOCKED TO SIR";
+    }
+
     function showToast(msg) {
       const t = document.getElementById("holoToast");
       t.textContent = msg.toUpperCase();
@@ -271,12 +284,6 @@
 
     function toggleSysDrawer() {
       document.getElementById("sysDrawer").classList.toggle("open");
-    }
-
-    function toggleWakeWord() {
-      requireWakeWord = !requireWakeWord;
-      document.getElementById("wakeBtn").textContent = requireWakeWord ? "Wake: ON" : "Wake: OFF";
-      showToast(requireWakeWord ? "Wake-word 'Jarvis' required" : "Continuous listening active");
     }
 
     async function detectAudioOutput() {
@@ -303,8 +310,8 @@
       if (document.getElementById("pinInput").value.trim() === OWNER_PIN) {
         unlockSystem();
       } else {
-        document.getElementById("lockFeedback").textContent = "ACCESS DENIED // INVALID PIN";
-        jarvisSpeak("Access denied. That PIN is incorrect.");
+        document.getElementById("lockFeedback").textContent = "ACCESS DENIED // INVALID PASSCODE";
+        jarvisSpeak("Access denied. That passcode is incorrect.");
       }
     }
 
@@ -316,25 +323,95 @@
         .replace(/\bseven\b/g, "7")
         .replace(/\btwenty\b/g, "2")
         .replace(/[^0-9]/g, "");
-      return normalized.includes("0227") || normalized === "227";
+      return normalized.includes(OWNER_PIN) || normalized === "227";
     }
 
     function startVoiceUnlock() {
       const SpeechRec = window.SpeechRecognition || window.webkitSpeechRecognition;
-      if (!SpeechRec) return (document.getElementById("lockFeedback").textContent = "VOICE UNAVAILABLE // USE PIN");
+      if (!SpeechRec) return (document.getElementById("lockFeedback").textContent = "VOICE UNAVAILABLE // USE PASSCODE");
       const rec = new SpeechRec();
       rec.lang = "en-US";
-      document.getElementById("lockFeedback").textContent = "SPEAK PASSCODE '0227' NOW...";
+      document.getElementById("lockFeedback").textContent = "LISTENING FOR VOICE AUTHORIZATION...";
       rec.onresult = (e) => {
         const spoken = e.results[0][0].transcript;
         if (matchesVoicePasscode(spoken)) {
           unlockSystem();
         } else {
-          document.getElementById("lockFeedback").textContent = `DENIED ("${spoken}")`;
+          document.getElementById("lockFeedback").textContent = "VOICE AUTHORIZATION DENIED";
           jarvisSpeak("Voice passcode not recognized. Access denied.");
         }
       };
       rec.start();
+    }
+
+    // =========================================================
+    // OWNER-ONLY VOICEPRINT ENROLLMENT & VERIFICATION
+    // =========================================================
+    function extract32BandSpectrum() {
+      if (!micAnalyser || !micFreqData) return null;
+      micAnalyser.getByteFrequencyData(micFreqData);
+      // Focus on human vocal range (bins 1..48 -> ~85Hz to 3800Hz)
+      const bands = [];
+      let energy = 0;
+      for (let i = 1; i <= 32; i++) {
+        const v = micFreqData[i] / 255;
+        bands.push(v);
+        energy += v * v;
+      }
+      const norm = Math.sqrt(energy);
+      if (norm < 0.25) return null; // Ignore silence / room hum
+      return bands.map(v => v / norm);
+    }
+
+    function cosineSimilarity(vecA, vecB) {
+      if (!vecA || !vecB || vecA.length !== vecB.length) return 1;
+      let dot = 0;
+      for (let i = 0; i < vecA.length; i++) dot += vecA[i] * vecB[i];
+      return dot;
+    }
+
+    function averageVectors(samples) {
+      const avg = new Array(32).fill(0);
+      samples.forEach(s => { for (let i = 0; i < 32; i++) avg[i] += s[i]; });
+      let norm = 0;
+      for (let i = 0; i < 32; i++) {
+        avg[i] /= samples.length;
+        norm += avg[i] * avg[i];
+      }
+      norm = Math.sqrt(norm) || 1;
+      return avg.map(v => v / norm);
+    }
+
+    async function enrollOwnerVoiceprint() {
+      if (!micAnalyser) {
+        await bootJarvis();
+      }
+      document.getElementById("sysDrawer").classList.remove("open");
+      isEnrollingVoice = true;
+      const collected = [];
+      showToast("Speak continuously for 4 seconds to calibrate...");
+      statusText.textContent = "CALIBRATING VOICEPRINT // SPEAK NOW (4S)";
+      jarvisSpeak("Please speak a full sentence now so I may calibrate your vocal signature, Sir.");
+
+      await new Promise(r => setTimeout(r, 3800)); // Wait for Jarvis prompt to finish
+      const start = Date.now();
+      while (Date.now() - start < 4000) {
+        const vec = extract32BandSpectrum();
+        if (vec) collected.push(vec);
+        await new Promise(r => setTimeout(r, 80));
+      }
+      isEnrollingVoice = false;
+
+      if (collected.length < 8) {
+        showToast("Insufficient vocal audio — try again");
+        return jarvisSpeak("I did not capture enough vocal samples, Sir. Please try enrolling again.");
+      }
+
+      ownerVoiceprint = averageVectors(collected);
+      localStorage.setItem("jarvis_owner_voiceprint", JSON.stringify(ownerVoiceprint));
+      document.getElementById("voiceBioBadge").textContent = "VOICEPRINT: LOCKED TO SIR";
+      showToast("Owner Voiceprint Locked");
+      jarvisSpeak("Your vocal signature is now locked, Sir. I will respond exclusively to your voice.");
     }
 
     async function loadFaceModels() {
@@ -383,7 +460,7 @@
 
         if (!detection) return (document.getElementById("lockFeedback").textContent = "NO FACE DETECTED");
         if (faceapi.euclideanDistance(ownerFaceDescriptor, detection.descriptor) < 0.52) {
-          document.getElementById("lockFeedback").textContent = "FACE VERIFIED // SPEAK '0227'";
+          document.getElementById("lockFeedback").textContent = "FACE VERIFIED // SPEAK PASSCODE";
           jarvisSpeak("Facial match confirmed, Sir. Speak your passcode.");
           startVoiceUnlock();
         } else {
@@ -586,11 +663,22 @@
       document.getElementById("clockDisplay").textContent = new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit", second: "2-digit" });
     }, 1000);
 
-    let micAnalyser = null, micData = null, jarvisAnalyser = null, jarvisData = null, recognition = null;
+    let micAnalyser = null, micData = null, micFreqData = null, jarvisAnalyser = null, jarvisData = null, recognition = null;
     let isJarvisSpeaking = false;
     let morphProgress = 0;
     let phase = 0;
     let chatHistory = [];
+
+    // Sample live vocal spectrum continuously while user is speaking
+    setInterval(() => {
+      if (isUnlocked && !isJarvisSpeaking && !isEnrollingVoice && micAnalyser) {
+        const vec = extract32BandSpectrum();
+        if (vec) {
+          liveSpeechSpectrumSamples.push(vec);
+          if (liveSpeechSpectrumSamples.length > 25) liveSpeechSpectrumSamples.shift();
+        }
+      }
+    }, 90);
 
     async function bootJarvis() {
       if (!isUnlocked) return;
@@ -605,6 +693,7 @@
         micAnalyser.fftSize = 256;
         source.connect(micAnalyser);
         micData = new Uint8Array(micAnalyser.frequencyBinCount);
+        micFreqData = new Uint8Array(micAnalyser.frequencyBinCount);
       } catch (e) { statusText.textContent = "MIC ACCESS REQUIRED"; }
 
       const SpeechRec = window.SpeechRecognition || window.webkitSpeechRecognition;
@@ -613,19 +702,34 @@
         recognition.lang = "en-US";
         recognition.continuous = false;
         recognition.onstart = () => {
-          if (!isJarvisSpeaking && isUnlocked) {
-            statusText.textContent = requireWakeWord ? "STANDBY // SAY 'JARVIS' + COMMAND" : "LISTENING // HORIZONTAL WAVE ACTIVE";
+          if (!isJarvisSpeaking && isUnlocked && !isEnrollingVoice) {
+            statusText.textContent = "STANDBY // SAY 'JARVIS' + COMMAND";
           }
         };
         recognition.onresult = (e) => {
-          if (!isUnlocked) return;
+          if (!isUnlocked || isEnrollingVoice) return;
           const spoken = e.results[0][0].transcript.trim();
           const lower = spoken.toLowerCase();
 
           if (requireWakeWord && !lower.includes("jarvis")) {
+            liveSpeechSpectrumSamples = [];
             statusText.textContent = "STANDBY // SAY 'JARVIS' TO ENGAGE";
             return;
           }
+
+          // Verify Owner Voiceprint if enrolled
+          if (ownerVoiceprint && liveSpeechSpectrumSamples.length >= 3) {
+            const currentSpeaker = averageVectors(liveSpeechSpectrumSamples);
+            const similarity = cosineSimilarity(ownerVoiceprint, currentSpeaker);
+            liveSpeechSpectrumSamples = [];
+            if (similarity < 0.85) {
+              showToast(`Voiceprint Rejected (${Math.round(similarity * 100)}%)`);
+              statusText.textContent = "UNAUTHORIZED VOICE IGNORED";
+              return;
+            }
+          }
+          liveSpeechSpectrumSamples = [];
+
           const cleanedCmd = spoken.replace(/^.*?\bjarvis\b[,:\s]*/i, "").trim() || "Hello";
           transcriptBox.textContent = `Sir: "${cleanedCmd}"`;
           handleUserText(cleanedCmd, false);
@@ -719,8 +823,8 @@
         isJarvisSpeaking = false;
         jarvisAnalyser = null;
         if (isMusicPlaying) ytCmd("setVolume", [100]);
-        if (isUnlocked) {
-          statusText.textContent = requireWakeWord ? "STANDBY // SAY 'JARVIS' + COMMAND" : "LISTENING // HORIZONTAL WAVE ACTIVE";
+        if (isUnlocked && !isEnrollingVoice) {
+          statusText.textContent = "STANDBY // SAY 'JARVIS' + COMMAND";
           if (recognition) { try { recognition.start(); } catch (e) {} }
         }
       };
