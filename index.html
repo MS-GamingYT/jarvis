@@ -4,7 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <meta name="theme-color" content="#020814" />
-  <title>J.A.R.V.I.S. // Mark VII Core OS v5.3</title>
+  <title>J.A.R.V.I.S. // Mark VII Core OS v7.0</title>
   <script>
     (function () {
       var s = document.createElement("script");
@@ -16,7 +16,11 @@
   <style>
     * { box-sizing: border-box; margin: 0; padding: 0; user-select: none; -webkit-tap-highlight-color: transparent; }
     body {
-      background: radial-gradient(circle at center, #041226 0%, #020814 75%);
+      background:
+        radial-gradient(circle at center, rgba(14, 116, 144, 0.22) 0%, #020814 72%),
+        repeating-linear-gradient(0deg, rgba(56, 189, 248, 0.03) 0px, rgba(56, 189, 248, 0.03) 1px, transparent 1px, transparent 36px),
+        repeating-linear-gradient(90deg, rgba(56, 189, 248, 0.03) 0px, rgba(56, 189, 248, 0.03) 1px, transparent 1px, transparent 36px);
+      background-color: #020814;
       color: #7dd3fc;
       font-family: "Segoe UI", Roboto, monospace;
       height: 100vh;
@@ -26,34 +30,36 @@
       justify-content: space-between;
       padding: 1.25rem;
     }
-    canvas { position: absolute; inset: 0; width: 100%; height: 100%; z-index: 1; }
+    canvas { position: absolute; inset: 0; width: 100%; height: 100%; z-index: 1; cursor: pointer; }
 
-    .corner { position: fixed; width: 26px; height: 26px; border-color: rgba(56, 189, 248, 0.55); border-style: solid; z-index: 5; pointer-events: none; }
-    .c-tl { top: 10px; left: 10px; border-width: 2px 0 0 2px; }
-    .c-tr { top: 10px; right: 10px; border-width: 2px 2px 0 0; }
-    .c-bl { bottom: 10px; left: 10px; border-width: 0 0 2px 2px; }
-    .c-br { bottom: 10px; right: 10px; border-width: 0 2px 2px 0; }
+    .corner { position: fixed; width: 32px; height: 32px; border-color: rgba(56, 189, 248, 0.65); border-style: solid; z-index: 5; pointer-events: none; }
+    .c-tl { top: 12px; left: 12px; border-width: 2px 0 0 2px; }
+    .c-tr { top: 12px; right: 12px; border-width: 2px 2px 0 0; }
+    .c-bl { bottom: 12px; left: 12px; border-width: 0 0 2px 2px; }
+    .c-br { bottom: 12px; right: 12px; border-width: 0 2px 2px 0; }
 
     .hud-header {
       position: relative; z-index: 10;
       display: flex; justify-content: space-between; align-items: center;
-      font-size: 0.72rem; letter-spacing: 2.5px; color: rgba(125, 211, 252, 0.78);
+      font-size: 0.72rem; letter-spacing: 2.5px; color: rgba(125, 211, 252, 0.85);
+      pointer-events: none;
     }
-    .telemetry-group { display: flex; gap: 0.85rem; align-items: center; }
-    .dot { display: inline-block; width: 7px; height: 7px; border-radius: 50%; background: #38bdf8; box-shadow: 0 0 8px #38bdf8; margin-right: 5px; }
+    .telemetry-group { display: flex; gap: 0.9rem; align-items: center; flex-wrap: wrap; }
+    .dot { display: inline-block; width: 7px; height: 7px; border-radius: 50%; background: #38bdf8; box-shadow: 0 0 10px #38bdf8; margin-right: 6px; }
 
     .holo-toast {
-      position: fixed; top: 3.2rem; left: 50%; transform: translateX(-50%); z-index: 20;
-      background: rgba(4, 21, 45, 0.85); border: 1px solid rgba(56, 189, 248, 0.5);
-      padding: 0.38rem 1.1rem; border-radius: 4px; font-size: 0.72rem; letter-spacing: 2px;
-      color: #bae6fd; opacity: 0; transition: opacity 0.35s; pointer-events: none;
+      position: fixed; top: 3.1rem; left: 50%; transform: translateX(-50%); z-index: 20;
+      background: rgba(4, 21, 45, 0.88); border: 1px solid rgba(56, 189, 248, 0.6);
+      padding: 0.36rem 1.15rem; border-radius: 4px; font-size: 0.7rem; letter-spacing: 2.2px;
+      color: #e0f2fe; opacity: 0; transition: opacity 0.3s; pointer-events: none;
+      box-shadow: 0 0 16px rgba(56, 189, 248, 0.3);
     }
     .holo-toast.show { opacity: 1; }
 
     .music-pill {
       position: fixed; top: 3.1rem; left: 1.25rem; z-index: 15;
       display: none; align-items: center; gap: 0.5rem;
-      background: rgba(4, 17, 38, 0.82); border: 1px solid rgba(56, 189, 248, 0.45);
+      background: rgba(4, 17, 38, 0.85); border: 1px solid rgba(56, 189, 248, 0.5);
       border-radius: 999px; padding: 0.3rem 0.8rem; font-size: 0.72rem;
     }
     .music-pill span { max-width: 170px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: #e0f2fe; }
@@ -69,44 +75,49 @@
 
     .vision-box {
       position: absolute; top: 3.2rem; right: 1.25rem; z-index: 12;
-      width: 150px; height: 112px; border: 1px solid rgba(56, 189, 248, 0.6); border-radius: 6px;
+      width: 165px; height: 124px; border: 1px solid rgba(56, 189, 248, 0.65); border-radius: 6px;
       overflow: hidden; display: none; background: #000;
+      box-shadow: 0 0 18px rgba(56, 189, 248, 0.35);
     }
     .vision-box video { width: 100%; height: 100%; object-fit: cover; transform: scaleX(-1); }
 
     .hud-footer {
       position: relative; z-index: 10;
-      display: flex; flex-direction: column; align-items: center; gap: 0.5rem;
-      text-align: center; max-width: 780px; margin: 0 auto; width: 100%;
+      display: flex; flex-direction: column; align-items: center; gap: 0.45rem;
+      text-align: center; max-width: 820px; margin: 0 auto; width: 100%;
+    }
+    .live-interim {
+      font-size: 0.78rem; color: rgba(125, 211, 252, 0.7); min-height: 1.1rem;
+      letter-spacing: 1px; font-style: italic;
     }
     .transcript {
-      font-size: 0.96rem; color: #e0f2fe; min-height: 1.35rem;
-      text-shadow: 0 0 12px rgba(56, 189, 248, 0.55);
+      font-size: 0.98rem; color: #f0f9ff; min-height: 1.4rem;
+      text-shadow: 0 0 14px rgba(56, 189, 248, 0.65);
     }
-    .status { font-size: 0.7rem; letter-spacing: 3.5px; text-transform: uppercase; color: rgba(56, 189, 248, 0.8); }
-    .primary-actions { display: flex; gap: 0.6rem; align-items: center; margin-top: 0.2rem; }
+    .status { font-size: 0.68rem; letter-spacing: 3.5px; text-transform: uppercase; color: rgba(56, 189, 248, 0.85); }
+    .primary-actions { display: flex; gap: 0.6rem; align-items: center; margin-top: 0.25rem; }
 
     button, input {
-      background: rgba(14, 116, 144, 0.22); border: 1px solid rgba(56, 189, 248, 0.65);
+      background: rgba(14, 116, 144, 0.24); border: 1px solid rgba(56, 189, 248, 0.65);
       color: #e0f2fe; padding: 0.55rem 1.05rem; border-radius: 6px;
       font-family: inherit; font-size: 0.76rem; letter-spacing: 1.5px; outline: none; min-height: 40px;
     }
     button { cursor: pointer; transition: 0.2s; }
-    button:hover, button:active { background: rgba(56, 189, 248, 0.35); box-shadow: 0 0 15px rgba(56, 189, 248, 0.6); }
+    button:hover, button:active { background: rgba(56, 189, 248, 0.38); box-shadow: 0 0 16px rgba(56, 189, 248, 0.65); }
 
     .sys-trigger {
       position: fixed; bottom: 1.25rem; right: 1.25rem; z-index: 25;
-      padding: 0.45rem 0.85rem; font-size: 0.72rem; border-radius: 999px;
-      background: rgba(4, 21, 45, 0.85);
+      padding: 0.45rem 0.9rem; font-size: 0.72rem; border-radius: 999px;
+      background: rgba(4, 21, 45, 0.88);
     }
     body.box-mode .web-only { display: none !important; }
 
     .sys-drawer {
       position: fixed; bottom: 4.2rem; right: 1.25rem; z-index: 30;
-      width: 310px; max-width: calc(100vw - 2.5rem);
-      background: rgba(3, 14, 30, 0.95); border: 1px solid #38bdf8;
+      width: 315px; max-width: calc(100vw - 2.5rem);
+      background: rgba(3, 14, 30, 0.96); border: 1px solid #38bdf8;
       border-radius: 10px; padding: 1rem; display: none; flex-direction: column; gap: 0.55rem;
-      box-shadow: 0 0 28px rgba(2, 132, 199, 0.45);
+      box-shadow: 0 0 30px rgba(2, 132, 199, 0.5);
     }
     .sys-drawer.open { display: flex; }
     .sys-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 0.45rem; }
@@ -143,7 +154,6 @@
   <div class="corner c-tl"></div><div class="corner c-tr"></div>
   <div class="corner c-bl"></div><div class="corner c-br"></div>
 
-  <!-- Private Lock Screen (Passcode completely hidden from screen) -->
   <div id="lockScreen">
     <div class="lock-ring">RESTRICTED</div>
     <h2 style="letter-spacing:3.5px;font-size:1.05rem;">J.A.R.V.I.S. // MARK VII SECURITY</h2>
@@ -159,13 +169,14 @@
     <div id="lockFeedback" style="font-size:0.76rem;color:#38bdf8;letter-spacing:1.5px;"></div>
   </div>
 
-  <canvas id="hudCanvas"></canvas>
+  <canvas id="hudCanvas" onclick="interruptJarvis(true)"></canvas>
 
   <div class="hud-header">
     <div id="unitLabel"><span class="dot"></span>J.A.R.V.I.S. // MARK VII</div>
     <div class="telemetry-group">
       <span id="voiceBioBadge">VOICEPRINT: OPEN</span>
       <span id="audioRouteBadge">AUDIO: SYSTEM</span>
+      <span id="batBadge">PWR: 100%</span>
       <span id="aiStatus">NET: READY</span>
       <span id="clockDisplay">00:00:00</span>
     </div>
@@ -186,6 +197,7 @@
   </div>
 
   <div class="hud-footer">
+    <div class="live-interim" id="interimBox"></div>
     <div class="transcript" id="transcriptBox">"At your service, Sir."</div>
     <div class="status" id="statusText">STANDBY // TAP ENGAGE TO INITIALIZE</div>
     <div class="primary-actions" id="engageBar">
@@ -199,7 +211,7 @@
       <span>SUBSYSTEM CONTROLS</span>
       <span style="cursor:pointer;color:#f87171;" onclick="lockSystem()">[LOCK NOW]</span>
     </div>
-    <input type="text" id="cmdInput" placeholder="Type command or query..." onkeydown="if(event.key==='Enter') handleUserText(this.value, true)" />
+    <input type="text" id="cmdInput" placeholder="Ask anything or give any command..." onkeydown="if(event.key==='Enter') handleUserText(this.value, true)" />
     <div class="sys-grid">
       <button onclick="enrollOwnerVoiceprint()">Enroll Voice ID</button>
       <button onclick="enrollOwnerFace()">Enroll Face ID</button>
@@ -215,10 +227,10 @@
   <div class="modal" id="memModal">
     <div class="modal-card">
       <div style="display:flex;justify-content:space-between;align-items:center;">
-        <h3>J.A.R.V.I.S. // INFINITE MEMORY VAULT</h3>
+        <h3>J.A.R.V.I.S. // AUTO-MEMORY VAULT</h3>
         <button onclick="document.getElementById('memModal').style.display='none'">Close</button>
       </div>
-      <textarea id="bulkKnowledge" rows="3" placeholder="Store permanent facts, PC build specs, schedules, or notes..."></textarea>
+      <textarea id="bulkKnowledge" rows="3" placeholder="Optional manual note (J.A.R.V.I.S. also archives facts from conversation automatically)..."></textarea>
       <div style="display:flex;gap:0.5rem;flex-wrap:wrap;margin-bottom:0.8rem;">
         <button onclick="saveBulkNote()">Commit</button>
         <button onclick="exportMemories()">Export .JSON</button>
@@ -255,15 +267,14 @@
 
     const JARVIS_PERSONA = `You are J.A.R.V.I.S. (Just A Rather Very Intelligent System), Tony Stark's personal AI strictly serving Mohamed Shosha ("Sir") in Midland Beach, Staten Island, NY.
 - Address only Mohamed as "Sir".
-- Speak with calm British sophistication, crisp tactical efficiency, and subtle dry British wit.
-- Keep spoken replies concise (2 to 3 sentences maximum).`;
+- Speak with calm British sophistication, crisp tactical efficiency, and dry British wit.
+- Keep replies concise (1 to 3 short sentences) for fast vocal delivery.`;
 
     let isUnlocked = false;
     let requireWakeWord = true;
     let faceModelsLoaded = false;
     let ownerFaceDescriptor = null;
 
-    // Owner Voiceprint Biometric Profile (32-band normalized vocal spectrum)
     let ownerVoiceprint = null;
     let liveSpeechSpectrumSamples = [];
     let isEnrollingVoice = false;
@@ -279,11 +290,23 @@
       t.textContent = msg.toUpperCase();
       t.classList.add("show");
       clearTimeout(t._timer);
-      t._timer = setTimeout(() => t.classList.remove("show"), 4200);
+      t._timer = setTimeout(() => t.classList.remove("show"), 3600);
     }
 
     function toggleSysDrawer() {
       document.getElementById("sysDrawer").classList.toggle("open");
+    }
+
+    if (navigator.getBattery) {
+      navigator.getBattery().then((bat) => {
+        const updateBat = () => {
+          const pct = Math.round(bat.level * 100);
+          document.getElementById("batBadge").textContent = `PWR: ${pct}%${bat.charging ? "+" : ""}`;
+        };
+        updateBat();
+        bat.addEventListener("levelchange", updateBat);
+        bat.addEventListener("chargingchange", updateBat);
+      });
     }
 
     async function detectAudioOutput() {
@@ -334,9 +357,8 @@
       document.getElementById("lockFeedback").textContent = "LISTENING FOR VOICE AUTHORIZATION...";
       rec.onresult = (e) => {
         const spoken = e.results[0][0].transcript;
-        if (matchesVoicePasscode(spoken)) {
-          unlockSystem();
-        } else {
+        if (matchesVoicePasscode(spoken)) unlockSystem();
+        else {
           document.getElementById("lockFeedback").textContent = "VOICE AUTHORIZATION DENIED";
           jarvisSpeak("Voice passcode not recognized. Access denied.");
         }
@@ -344,13 +366,9 @@
       rec.start();
     }
 
-    // =========================================================
-    // OWNER-ONLY VOICEPRINT ENROLLMENT & VERIFICATION
-    // =========================================================
     function extract32BandSpectrum() {
       if (!micAnalyser || !micFreqData) return null;
       micAnalyser.getByteFrequencyData(micFreqData);
-      // Focus on human vocal range (bins 1..48 -> ~85Hz to 3800Hz)
       const bands = [];
       let energy = 0;
       for (let i = 1; i <= 32; i++) {
@@ -359,7 +377,7 @@
         energy += v * v;
       }
       const norm = Math.sqrt(energy);
-      if (norm < 0.25) return null; // Ignore silence / room hum
+      if (norm < 0.22) return null;
       return bands.map(v => v / norm);
     }
 
@@ -383,17 +401,15 @@
     }
 
     async function enrollOwnerVoiceprint() {
-      if (!micAnalyser) {
-        await bootJarvis();
-      }
+      if (!micAnalyser) await bootJarvis();
       document.getElementById("sysDrawer").classList.remove("open");
       isEnrollingVoice = true;
       const collected = [];
-      showToast("Speak continuously for 4 seconds to calibrate...");
+      showToast("Speak continuously for 4 seconds...");
       statusText.textContent = "CALIBRATING VOICEPRINT // SPEAK NOW (4S)";
       jarvisSpeak("Please speak a full sentence now so I may calibrate your vocal signature, Sir.");
 
-      await new Promise(r => setTimeout(r, 3800)); // Wait for Jarvis prompt to finish
+      await new Promise(r => setTimeout(r, 3800));
       const start = Date.now();
       while (Date.now() - start < 4000) {
         const vec = extract32BandSpectrum();
@@ -402,16 +418,16 @@
       }
       isEnrollingVoice = false;
 
-      if (collected.length < 8) {
+      if (collected.length < 6) {
         showToast("Insufficient vocal audio — try again");
-        return jarvisSpeak("I did not capture enough vocal samples, Sir. Please try enrolling again.");
+        return jarvisSpeak("I did not capture enough vocal samples, Sir. Please try again.");
       }
 
       ownerVoiceprint = averageVectors(collected);
       localStorage.setItem("jarvis_owner_voiceprint", JSON.stringify(ownerVoiceprint));
       document.getElementById("voiceBioBadge").textContent = "VOICEPRINT: LOCKED TO SIR";
       showToast("Owner Voiceprint Locked");
-      jarvisSpeak("Your vocal signature is now locked, Sir. I will respond exclusively to your voice.");
+      jarvisSpeak("Your vocal signature is locked, Sir. I will respond exclusively to you.");
     }
 
     async function loadFaceModels() {
@@ -479,6 +495,7 @@
 
     function lockSystem() {
       isUnlocked = false;
+      interruptJarvis(false);
       stopMusic();
       document.getElementById("sysDrawer").classList.remove("open");
       if (recognition) { try { recognition.stop(); } catch (e) {} }
@@ -501,6 +518,22 @@
     }
     applyModeUI();
 
+    async function captureOpticalFrame() {
+      const box = document.getElementById("visionBox");
+      const video = document.getElementById("webcam");
+      if (!video.srcObject) {
+        const cam = await navigator.mediaDevices.getUserMedia({ video: true });
+        video.srcObject = cam;
+        box.style.display = "block";
+        await new Promise(r => setTimeout(r, 700));
+      }
+      const snap = document.createElement("canvas");
+      snap.width = 480;
+      snap.height = 360;
+      snap.getContext("2d").drawImage(video, 0, 0, snap.width, snap.height);
+      return snap.toDataURL("image/jpeg", 0.72);
+    }
+
     let isMusicPlaying = false;
     function ytCmd(func, args = "") {
       const frame = document.getElementById("ytMusicFrame");
@@ -508,7 +541,7 @@
         frame.contentWindow.postMessage(JSON.stringify({ event: "command", func, args }), "*");
       }
     }
-    async function playMusicQuery(songQuery) {
+    async function playMusicQuery(songQuery, silent = false) {
       const clean = songQuery.replace(/\b(on youtube|youtube)\b/gi, "").trim();
       if (!clean) return;
       isMusicPlaying = true;
@@ -532,18 +565,18 @@
           const dock = document.getElementById("ytMiniDock");
           dock.style.display = "block";
           dock.innerHTML = `<iframe id="ytMusicFrame" width="240" height="135" src="${embedUrl}" frameborder="0" allow="autoplay; encrypted-media" allowfullscreen></iframe>`;
-          jarvisSpeak(`Playing ${clean} now, Sir.`);
+          if (!silent) jarvisSpeak(`Playing ${clean} now, Sir.`);
           return;
         }
       } catch (e) {}
 
       const fallbackUrl = ["https://", "youtube.com", "/results?search_query=", encodeURIComponent(clean)].join("");
       window.open(fallbackUrl, "_blank");
-      jarvisSpeak(`Opening ${clean} on YouTube now, Sir.`);
+      if (!silent) jarvisSpeak(`Opening ${clean} on YouTube now, Sir.`);
     }
     function promptPlayMusic() {
       const q = prompt("Song or artist:");
-      if (q) playMusicQuery(q);
+      if (q) playMusicQuery(q, false);
     }
     function pauseMusic() { isMusicPlaying = false; ytCmd("pauseVideo"); showToast("Audio Paused"); }
     function resumeMusic() { isMusicPlaying = true; ytCmd("playVideo"); showToast("Audio Resumed"); }
@@ -555,6 +588,47 @@
       document.getElementById("musicBar").style.display = "none";
     }
 
+    function processAgentResponse(rawReply) {
+      let text = rawReply;
+
+      const memMatch = text.match(/\[MEM:([^\]]+)\]/);
+      if (memMatch) {
+        text = text.replace(memMatch[0], "").trim();
+        const extractedFact = memMatch[1].trim();
+        if (extractedFact) {
+          storeMemory(extractedFact, "auto-learned", true);
+        }
+      }
+
+      const actMatch = text.match(/\[ACTION:([A-Z]+)(?:\|([^\]]+))?\]/);
+      if (actMatch) {
+        text = text.replace(actMatch[0], "").trim();
+        const cmd = actMatch[1];
+        const arg = (actMatch[2] || "").trim();
+
+        if (cmd === "PLAY" && arg) playMusicQuery(arg, true);
+        else if (cmd === "PAUSE") pauseMusic();
+        else if (cmd === "RESUME") resumeMusic();
+        else if (cmd === "STOP") stopMusic();
+        else if (cmd === "ROOM" && arg) triggerRoomAction(arg, true);
+        else if (cmd === "LOCK") setTimeout(lockSystem, 1500);
+        else if (cmd === "OPEN" && arg) {
+          const targetUrl = arg.startsWith("http") ? arg : "https://" + arg;
+          window.open(targetUrl, "_blank");
+          showToast(`Opened: ${targetUrl}`);
+        } else if (cmd === "TIMER" && arg) {
+          const secs = Math.max(1, parseInt(arg, 10) || 60);
+          showToast(`Timer Set: ${secs}s`);
+          setTimeout(() => {
+            showToast("TIMER COMPLETE");
+            jarvisSpeak("Sir, your countdown timer has concluded.");
+          }, secs * 1000);
+        }
+      }
+
+      return text;
+    }
+
     let db;
     const dbReq = indexedDB.open("JarvisPrivateMemoryDB", 1);
     dbReq.onupgradeneeded = (e) => {
@@ -563,11 +637,16 @@
     };
     dbReq.onsuccess = (e) => { db = e.target.result; updateMemCount(); };
 
-    function storeMemory(text, tag = "memory") {
+    async function storeMemory(text, tag = "memory", isAuto = false) {
       if (!db || !text.trim()) return;
+      const existing = await getAllMemories();
+      if (existing.some(m => m.text.toLowerCase() === text.trim().toLowerCase())) return;
       const tx = db.transaction("memories", "readwrite");
       tx.objectStore("memories").add({ text: text.trim(), tag, timestamp: new Date().toISOString() });
-      tx.oncomplete = () => { updateMemCount(); showToast("Memory Archived"); };
+      tx.oncomplete = () => {
+        updateMemCount();
+        showToast(isAuto ? "Auto-Archived to Memory" : "Memory Archived");
+      };
     }
     function getAllMemories() {
       return new Promise((resolve) => {
@@ -581,16 +660,19 @@
     }
     async function recallMemories(query) {
       const all = await getAllMemories();
+      if (all.length === 0) return "";
       const words = query.toLowerCase().split(/\W+/).filter(w => w.length > 2);
-      return all
+      const scored = all
         .map(m => ({ ...m, score: words.reduce((a, w) => a + (m.text.toLowerCase().includes(w) ? 1 : 0), 0) }))
-        .filter(m => m.score > 0).sort((a, b) => b.score - a.score).slice(0, 10)
-        .map(m => `- [${m.timestamp.slice(0, 10)}] ${m.text}`).join("\n");
+        .filter(m => m.score > 0).sort((a, b) => b.score - a.score).slice(0, 8);
+      const recent = all.slice(-3);
+      const merged = Array.from(new Map([...scored, ...recent].map(m => [m.id, m])).values());
+      return merged.map(m => `- [${m.timestamp.slice(0, 10)}] ${m.text}`).join("\n");
     }
     async function saveBulkNote() {
       const box = document.getElementById("bulkKnowledge");
       if (!box.value.trim()) return;
-      storeMemory(box.value, "knowledge");
+      await storeMemory(box.value, "knowledge", false);
       box.value = "";
       openMemoryVault();
       jarvisSpeak("Committed to permanent memory, Sir.");
@@ -613,10 +695,10 @@
       const file = event.target.files[0];
       if (!file) return;
       const reader = new FileReader();
-      reader.onload = (e) => {
+      reader.onload = async (e) => {
         try {
           const items = JSON.parse(e.target.result);
-          items.forEach(item => { if (item.text) storeMemory(item.text, item.tag || "imported"); });
+          for (const item of items) { if (item.text) await storeMemory(item.text, item.tag || "imported", false); }
           openMemoryVault();
           jarvisSpeak(`Imported ${items.length} memory records, Sir.`);
         } catch (err) { jarvisSpeak("Unable to parse archive, Sir."); }
@@ -640,19 +722,20 @@
       localStorage.setItem("jarvis_room_webhook", document.getElementById("roomWebhookUrl").value.trim());
       showToast("Room Webhook Saved");
     }
-    async function triggerRoomAction(actionName) {
+    async function triggerRoomAction(actionName, silent = false) {
       const url = localStorage.getItem("jarvis_room_webhook");
       if (url) {
         try { await fetch(url, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ action: actionName }) }); } catch (e) {}
       }
       showToast(`Room: ${actionName}`);
-      jarvisSpeak(`Executing ${actionName} sequence now, Sir.`);
+      if (!silent) jarvisSpeak(`Executing ${actionName} sequence now, Sir.`);
     }
 
     const canvas = document.getElementById("hudCanvas");
     const ctx = canvas.getContext("2d");
     const statusText = document.getElementById("statusText");
     const transcriptBox = document.getElementById("transcriptBox");
+    const interimBox = document.getElementById("interimBox");
 
     let width, height;
     function resize() { width = canvas.width = window.innerWidth; height = canvas.height = window.innerHeight; }
@@ -665,11 +748,31 @@
 
     let micAnalyser = null, micData = null, micFreqData = null, jarvisAnalyser = null, jarvisData = null, recognition = null;
     let isJarvisSpeaking = false;
+    let currentAudioObj = null;
+    let speechQueueToken = 0;
     let morphProgress = 0;
     let phase = 0;
     let chatHistory = [];
 
-    // Sample live vocal spectrum continuously while user is speaking
+    function interruptJarvis(announce = false) {
+      if (!isJarvisSpeaking) return;
+      speechQueueToken++;
+      window.speechSynthesis.cancel();
+      if (currentAudioObj) {
+        try { currentAudioObj.pause(); currentAudioObj.src = ""; } catch (e) {}
+        currentAudioObj = null;
+      }
+      isJarvisSpeaking = false;
+      jarvisAnalyser = null;
+      if (isMusicPlaying) ytCmd("setVolume", [100]);
+      statusText.textContent = "INTERRUPTED // LISTENING FOR SIR";
+      if (announce) showToast("Vocal Output Interrupted");
+    }
+
+    document.addEventListener("keydown", (e) => {
+      if (e.key === "Escape") interruptJarvis(true);
+    });
+
     setInterval(() => {
       if (isUnlocked && !isJarvisSpeaking && !isEnrollingVoice && micAnalyser) {
         const vec = extract32BandSpectrum();
@@ -678,7 +781,7 @@
           if (liveSpeechSpectrumSamples.length > 25) liveSpeechSpectrumSamples.shift();
         }
       }
-    }, 90);
+    }, 85);
 
     async function bootJarvis() {
       if (!isUnlocked) return;
@@ -700,29 +803,50 @@
       if (SpeechRec) {
         recognition = new SpeechRec();
         recognition.lang = "en-US";
-        recognition.continuous = false;
+        recognition.continuous = true;
+        recognition.interimResults = true;
+
         recognition.onstart = () => {
           if (!isJarvisSpeaking && isUnlocked && !isEnrollingVoice) {
-            statusText.textContent = "STANDBY // SAY 'JARVIS' + COMMAND";
+            statusText.textContent = "ACTIVE STANDBY // SAY 'JARVIS' + COMMAND";
           }
         };
+
         recognition.onresult = (e) => {
           if (!isUnlocked || isEnrollingVoice) return;
-          const spoken = e.results[0][0].transcript.trim();
+          let interimText = "";
+          let finalText = "";
+
+          for (let i = e.resultIndex; i < e.results.length; i++) {
+            const chunk = e.results[i][0].transcript;
+            if (e.results[i].isFinal) finalText += chunk;
+            else interimText += chunk;
+          }
+
+          if (interimText && !isJarvisSpeaking) {
+            interimBox.textContent = `Hearing: "${interimText.trim()}..."`;
+          }
+
+          const combinedLower = (interimText + " " + finalText).toLowerCase();
+          if (isJarvisSpeaking && /\bjarvis\b/.test(combinedLower)) {
+            interruptJarvis(true);
+          }
+
+          if (!finalText.trim()) return;
+          interimBox.textContent = "";
+          const spoken = finalText.trim();
           const lower = spoken.toLowerCase();
 
           if (requireWakeWord && !lower.includes("jarvis")) {
             liveSpeechSpectrumSamples = [];
-            statusText.textContent = "STANDBY // SAY 'JARVIS' TO ENGAGE";
             return;
           }
 
-          // Verify Owner Voiceprint if enrolled
           if (ownerVoiceprint && liveSpeechSpectrumSamples.length >= 3) {
             const currentSpeaker = averageVectors(liveSpeechSpectrumSamples);
             const similarity = cosineSimilarity(ownerVoiceprint, currentSpeaker);
             liveSpeechSpectrumSamples = [];
-            if (similarity < 0.85) {
+            if (similarity < 0.76) {
               showToast(`Voiceprint Rejected (${Math.round(similarity * 100)}%)`);
               statusText.textContent = "UNAUTHORIZED VOICE IGNORED";
               return;
@@ -730,14 +854,24 @@
           }
           liveSpeechSpectrumSamples = [];
 
-          const cleanedCmd = spoken.replace(/^.*?\bjarvis\b[,:\s]*/i, "").trim() || "Hello";
+          const cleanedCmd = spoken.replace(/^.*?\bjarvis\b[,:\s]*/i, "").trim();
+          if (!cleanedCmd || /^(stop|quiet|shut up|never mind)$/i.test(cleanedCmd)) {
+            interruptJarvis(true);
+            return;
+          }
+
           transcriptBox.textContent = `Sir: "${cleanedCmd}"`;
           handleUserText(cleanedCmd, false);
         };
-        recognition.onend = () => { if (!isJarvisSpeaking && isUnlocked) { try { recognition.start(); } catch (e) {} } };
+
+        recognition.onend = () => {
+          if (isUnlocked) {
+            try { recognition.start(); } catch (e) {}
+          }
+        };
         recognition.start();
       }
-      jarvisSpeak("Mark Seven core online. How may I assist you, Sir?");
+      jarvisSpeak("Mark Seven core online. Optical vision and universal systems ready, Sir.");
     }
 
     async function toggleCamera() {
@@ -746,6 +880,7 @@
       if (box.style.display === "block") {
         box.style.display = "none";
         if (video.srcObject) video.srcObject.getTracks().forEach(t => t.stop());
+        video.srcObject = null;
         showToast("Optical Sensor Offline");
       } else {
         const cam = await navigator.mediaDevices.getUserMedia({ video: true });
@@ -759,30 +894,30 @@
       if (!isUnlocked) return;
       const text = raw.trim();
       if (!text) return;
+      interruptJarvis(false);
+
       if (isTyped) {
         document.getElementById("cmdInput").value = "";
         transcriptBox.textContent = `Sir: "${text}"`;
       }
       const lower = text.toLowerCase();
 
-      if (lower.includes("lock down") || lower.includes("lock system")) return lockSystem();
-      if (lower.startsWith("remember ") || lower.startsWith("save note ")) {
-        const fact = text.replace(/^(remember|save note)\s+(that\s+)?/i, "");
-        storeMemory(fact, "voice-note");
-        return jarvisSpeak("Committed to permanent memory, Sir.");
-      }
-      if (lower.startsWith("play ")) {
-        return playMusicQuery(text.replace(/^play\s+/i, ""));
-      }
-      if (lower.includes("pause music")) { pauseMusic(); return jarvisSpeak("Music paused, Sir."); }
-      if (lower.includes("resume music") || lower.includes("continue music")) { resumeMusic(); return jarvisSpeak("Resuming playback, Sir."); }
-      if (lower.includes("stop music")) { stopMusic(); return jarvisSpeak("Audio playback terminated, Sir."); }
-      if (lower.includes("lights off")) return triggerRoomAction("Lights Off");
-      if (lower.includes("lights on")) return triggerRoomAction("Lights On");
-      if (lower.includes("power up pc") || lower.includes("turn on my pc")) return triggerRoomAction("Battle Station Power");
+      const isVisionRequest = /\b(look at|what am i holding|what do you see|can you see|read this|scan this|see this|in front of the camera)\b/i.test(lower);
+      let imageBase64 = null;
 
-      statusText.textContent = "PROCESSING QUERY...";
-      const [memories] = await Promise.all([recallMemories(text)]);
+      if (isVisionRequest) {
+        statusText.textContent = "CAPTURING OPTICAL FEED...";
+        showToast("Optical Vision Scan");
+        try {
+          imageBase64 = await captureOpticalFrame();
+        } catch (e) {
+          return jarvisSpeak("Unable to access the optical camera sensor, Sir.");
+        }
+      } else {
+        statusText.textContent = "NEURAL CORE PROCESSING...";
+      }
+
+      const memories = await recallMemories(text);
       chatHistory.push({ role: "user", content: text });
 
       try {
@@ -794,75 +929,96 @@
             "Authorization": "Bearer " + SUPABASE_ANON_KEY
           },
           body: JSON.stringify({
-            system: JARVIS_PERSONA + (memories ? `\n\nRelevant Stored Memories:\n${memories}` : ""),
+            system: JARVIS_PERSONA + (memories ? `\n\nStored Memories:\n${memories}` : ""),
             messages: chatHistory.slice(-8),
-            prompt: text
+            prompt: text,
+            imageBase64
           })
         });
 
         const data = await res.json();
         if (!res.ok) throw new Error(data.error || "Edge function error");
         document.getElementById("aiStatus").textContent = "NET: LINKED";
-        const reply = data.reply || data.text || "Request completed, Sir.";
-        chatHistory.push({ role: "assistant", content: reply });
-        jarvisSpeak(reply);
+        const rawReply = data.reply || data.text || "Request completed, Sir.";
+        const spokenReply = processAgentResponse(rawReply);
+        chatHistory.push({ role: "assistant", content: spokenReply });
+        jarvisSpeak(spokenReply);
       } catch (e) {
         document.getElementById("aiStatus").textContent = "NET: OFFLINE";
         jarvisSpeak("External uplink temporarily interrupted, Sir.");
       }
     }
 
+    async function fetchElevenLabsChunk(sentence) {
+      const ttsEndpoint = ["https://", "api.elevenlabs.io", "/v1/text-to-speech/", ELEVENLABS_VOICE_ID].join("");
+      const res = await fetch(ttsEndpoint, {
+        method: "POST",
+        headers: {
+          "xi-api-key": ELEVENLABS_API_KEY,
+          "Content-Type": "application/json",
+          "Accept": "audio/mpeg"
+        },
+        body: JSON.stringify({
+          text: sentence,
+          model_id: "eleven_turbo_v2_5",
+          voice_settings: { stability: 0.68, similarity_boost: 0.82 }
+        })
+      });
+      if (!res.ok) throw new Error("ElevenLabs error");
+      const blob = await res.blob();
+      return URL.createObjectURL(blob);
+    }
+
     async function jarvisSpeak(text) {
-      window.speechSynthesis.cancel();
-      if (recognition) { try { recognition.stop(); } catch (e) {} }
+      interruptJarvis(false);
+      const myToken = ++speechQueueToken;
       transcriptBox.textContent = `J.A.R.V.I.S.: "${text}"`;
 
-      if (isMusicPlaying) ytCmd("setVolume", [20]);
+      if (isMusicPlaying) ytCmd("setVolume", [18]);
 
-      const finishSpeaking = () => {
+      const finishAll = () => {
+        if (myToken !== speechQueueToken) return;
         isJarvisSpeaking = false;
         jarvisAnalyser = null;
+        currentAudioObj = null;
         if (isMusicPlaying) ytCmd("setVolume", [100]);
         if (isUnlocked && !isEnrollingVoice) {
-          statusText.textContent = "STANDBY // SAY 'JARVIS' + COMMAND";
-          if (recognition) { try { recognition.start(); } catch (e) {} }
+          statusText.textContent = "ACTIVE STANDBY // SAY 'JARVIS' + COMMAND";
         }
       };
 
       if (ELEVENLABS_API_KEY && ELEVENLABS_API_KEY.startsWith("sk_")) {
         try {
           isJarvisSpeaking = true;
-          statusText.textContent = "J.A.R.V.I.S. // VOCAL CORE ENGAGED";
-          const ttsEndpoint = ["https://", "api.elevenlabs.io", "/v1/text-to-speech/", ELEVENLABS_VOICE_ID].join("");
-          const res = await fetch(ttsEndpoint, {
-            method: "POST",
-            headers: {
-              "xi-api-key": ELEVENLABS_API_KEY,
-              "Content-Type": "application/json",
-              "Accept": "audio/mpeg"
-            },
-            body: JSON.stringify({
-              text: text,
-              model_id: "eleven_multilingual_v2",
-              voice_settings: { stability: 0.68, similarity_boost: 0.82 }
-            })
-          });
-          if (!res.ok) throw new Error("ElevenLabs error");
-          const blob = await res.blob();
-          const audio = new Audio(URL.createObjectURL(blob));
+          statusText.textContent = "J.A.R.V.I.S. // SPEAKING (TAP CORE TO INTERRUPT)";
 
-          try {
-            const actx = new (window.AudioContext || window.webkitAudioContext)();
-            const src = actx.createMediaElementSource(audio);
-            jarvisAnalyser = actx.createAnalyser();
-            jarvisAnalyser.fftSize = 128;
-            src.connect(jarvisAnalyser);
-            jarvisAnalyser.connect(actx.destination);
-            jarvisData = new Uint8Array(jarvisAnalyser.frequencyBinCount);
-          } catch (e) {}
+          const sentences = text.match(/[^.!?]+[.!?]+|[^.!?]+$/g)?.map(s => s.trim()).filter(Boolean) || [text];
+          const chunkPromises = sentences.map(s => fetchElevenLabsChunk(s));
 
-          audio.onended = finishSpeaking;
-          await audio.play();
+          for (let i = 0; i < chunkPromises.length; i++) {
+            if (myToken !== speechQueueToken) return;
+            const audioUrl = await chunkPromises[i];
+            if (myToken !== speechQueueToken) return;
+
+            await new Promise((resolve) => {
+              const audio = new Audio(audioUrl);
+              currentAudioObj = audio;
+              try {
+                const actx = new (window.AudioContext || window.webkitAudioContext)();
+                const src = actx.createMediaElementSource(audio);
+                jarvisAnalyser = actx.createAnalyser();
+                jarvisAnalyser.fftSize = 128;
+                src.connect(jarvisAnalyser);
+                jarvisAnalyser.connect(actx.destination);
+                jarvisData = new Uint8Array(jarvisAnalyser.frequencyBinCount);
+              } catch (e) {}
+
+              audio.onended = resolve;
+              audio.onerror = resolve;
+              audio.play().catch(resolve);
+            });
+          }
+          finishAll();
           return;
         } catch (e) {}
       }
@@ -872,9 +1028,9 @@
       const ukVoice = voices.find(v => v.name.includes("Google UK English Male")) || voices.find(v => v.lang === "en-GB") || voices[0];
       if (ukVoice) utter.voice = ukVoice;
       utter.pitch = 0.88;
-      utter.rate = 0.98;
-      utter.onstart = () => { isJarvisSpeaking = true; statusText.textContent = "J.A.R.V.I.S. // VOCAL CORE ENGAGED"; };
-      utter.onend = finishSpeaking;
+      utter.rate = 1.02;
+      utter.onstart = () => { isJarvisSpeaking = true; statusText.textContent = "J.A.R.V.I.S. // SPEAKING (TAP CORE TO INTERRUPT)"; };
+      utter.onend = finishAll;
       window.speechSynthesis.speak(utter);
     }
     window.speechSynthesis.onvoiceschanged = () => window.speechSynthesis.getVoices();
@@ -887,47 +1043,57 @@
         const v = (micData[i] - 128) / 128;
         sum += v * v;
       }
-      return Math.min(1, Math.sqrt(sum / micData.length) * 5.5);
+      return Math.min(1, Math.sqrt(sum / micData.length) * 5.8);
     }
 
     function getJarvisVolume() {
       if (!jarvisAnalyser || !jarvisData) {
-        return Math.abs(Math.sin(phase * 2.0)) * 0.6 + Math.abs(Math.cos(phase * 3.4)) * 0.3;
+        return Math.abs(Math.sin(phase * 2.1)) * 0.65 + Math.abs(Math.cos(phase * 3.5)) * 0.35;
       }
       jarvisAnalyser.getByteFrequencyData(jarvisData);
       let sum = 0;
       for (let i = 0; i < jarvisData.length; i++) sum += jarvisData[i];
-      return Math.min(1.2, (sum / jarvisData.length) / 95);
+      return Math.min(1.25, (sum / jarvisData.length) / 90);
     }
 
     function draw() {
       requestAnimationFrame(draw);
-      phase += 0.045;
+      phase += 0.042;
 
       ctx.clearRect(0, 0, width, height);
 
       const target = isJarvisSpeaking ? 1 : 0;
-      morphProgress += (target - morphProgress) * 0.1;
+      morphProgress += (target - morphProgress) * 0.12;
 
       const cx = width / 2;
       const cy = height / 2;
       const vol = isJarvisSpeaking ? 0 : getUserVolume();
 
+      ctx.save();
+      ctx.strokeStyle = "rgba(56, 189, 248, 0.14)";
+      ctx.lineWidth = 1;
+      ctx.setLineDash([4, 12]);
+      ctx.beginPath();
+      ctx.arc(cx, cy, Math.min(width, height) * 0.34, phase * 0.2, phase * 0.2 + Math.PI * 2);
+      ctx.stroke();
+      ctx.setLineDash([]);
+      ctx.restore();
+
       if (morphProgress < 0.98) {
-        const lineWidth = width * 0.72 * (1 - morphProgress * 0.88);
+        const lineWidth = width * 0.74 * (1 - morphProgress * 0.88);
         const startX = cx - lineWidth / 2;
         ctx.save();
         ctx.globalAlpha = 1 - morphProgress;
         ctx.strokeStyle = "#38bdf8";
-        ctx.lineWidth = 2.5 + vol * 3;
+        ctx.lineWidth = 2.6 + vol * 3.2;
         ctx.shadowColor = "#38bdf8";
-        ctx.shadowBlur = 14 + vol * 24;
+        ctx.shadowBlur = 16 + vol * 26;
         ctx.beginPath();
-        for (let i = 0; i <= 90; i++) {
-          const t = i / 90;
+        for (let i = 0; i <= 96; i++) {
+          const t = i / 96;
           const x = startX + t * lineWidth;
           const env = Math.sin(t * Math.PI);
-          const y = cy + Math.sin(t * 14 + phase * 2.6) * (vol * 88) * env + Math.cos(t * 28 - phase * 3.4) * (vol * 35) * env;
+          const y = cy + Math.sin(t * 14 + phase * 2.7) * (vol * 92) * env + Math.cos(t * 28 - phase * 3.5) * (vol * 38) * env;
           if (i === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
         }
         ctx.stroke();
@@ -936,40 +1102,67 @@
 
       if (morphProgress > 0.02) {
         const jVol = isJarvisSpeaking ? getJarvisVolume() : 0;
-        const r = (54 + jVol * 32) * morphProgress;
-        const mx = Math.cos(phase * 0.9) * (15 + jVol * 10) * morphProgress;
-        const my = Math.sin(phase * 1.3) * (15 + jVol * 10) * morphProgress;
+        const r = (52 + jVol * 30) * morphProgress;
+        const mx = Math.cos(phase * 0.95) * (14 + jVol * 10) * morphProgress;
+        const my = Math.sin(phase * 1.35) * (14 + jVol * 10) * morphProgress;
         const bx = cx + mx;
         const by = cy + my;
 
         ctx.save();
         ctx.globalAlpha = morphProgress;
 
-        ctx.strokeStyle = "rgba(56, 189, 248, 0.75)";
-        ctx.lineWidth = 2.2;
-        for (let s = 0; s < 3; s++) {
-          const aStart = phase * 1.4 + (s * Math.PI * 2) / 3;
+        const spikeCount = 32;
+        for (let i = 0; i < spikeCount; i++) {
+          const angle = (i / spikeCount) * Math.PI * 2 + phase * 0.6;
+          const binVal = jarvisData ? (jarvisData[i % jarvisData.length] / 255) : jVol * 0.7;
+          const innerR = r + 10;
+          const outerR = innerR + (6 + binVal * 26) * morphProgress;
+          ctx.strokeStyle = `rgba(125, 211, 252, ${0.35 + binVal * 0.55})`;
+          ctx.lineWidth = 2;
           ctx.beginPath();
-          ctx.arc(bx, by, r + 26 + jVol * 12, aStart, aStart + 1.25);
+          ctx.moveTo(bx + Math.cos(angle) * innerR, by + Math.sin(angle) * innerR);
+          ctx.lineTo(bx + Math.cos(angle) * outerR, by + Math.sin(angle) * outerR);
           ctx.stroke();
         }
 
+        const ring1R = r + 34 + jVol * 12;
+        ctx.strokeStyle = "rgba(56, 189, 248, 0.82)";
+        ctx.lineWidth = 2.4;
+        for (let s = 0; s < 3; s++) {
+          const aStart = phase * 1.45 + (s * Math.PI * 2) / 3;
+          ctx.beginPath();
+          ctx.arc(bx, by, ring1R, aStart, aStart + 1.2);
+          ctx.stroke();
+
+          ctx.fillStyle = "#e0f2fe";
+          ctx.beginPath();
+          ctx.arc(bx + Math.cos(aStart) * ring1R, by + Math.sin(aStart) * ring1R, 3, 0, Math.PI * 2);
+          ctx.fill();
+        }
+
         ctx.strokeStyle = "rgba(186, 230, 253, 0.55)";
-        ctx.lineWidth = 1.5;
-        ctx.setLineDash([6, 8]);
+        ctx.lineWidth = 1.4;
+        ctx.setLineDash([5, 9]);
         ctx.beginPath();
-        ctx.arc(bx, by, r + 14 + jVol * 8, -phase * 1.8, -phase * 1.8 + Math.PI * 2);
+        ctx.arc(bx, by, r + 20 + jVol * 8, -phase * 1.9, -phase * 1.9 + Math.PI * 2);
         ctx.stroke();
         ctx.setLineDash([]);
 
-        const grad = ctx.createRadialGradient(bx - r * 0.25, by - r * 0.25, r * 0.1, bx, by, r);
-        grad.addColorStop(0, "#f0f9ff");
-        grad.addColorStop(0.4, "#38bdf8");
-        grad.addColorStop(1, "rgba(2, 132, 199, 0.12)");
+        ctx.strokeStyle = "rgba(224, 242, 254, 0.7)";
+        ctx.lineWidth = 1.5;
+        ctx.beginPath();
+        ctx.arc(bx, by, r * 0.62, phase * 2.2, phase * 2.2 + Math.PI * 1.4);
+        ctx.stroke();
+
+        const grad = ctx.createRadialGradient(bx - r * 0.25, by - r * 0.25, r * 0.08, bx, by, r);
+        grad.addColorStop(0, "#ffffff");
+        grad.addColorStop(0.38, "#38bdf8");
+        grad.addColorStop(0.85, "rgba(2, 132, 199, 0.45)");
+        grad.addColorStop(1, "rgba(2, 132, 199, 0.08)");
 
         ctx.fillStyle = grad;
         ctx.shadowColor = "#38bdf8";
-        ctx.shadowBlur = 32 + jVol * 18;
+        ctx.shadowBlur = 36 + jVol * 22;
         ctx.beginPath();
         ctx.arc(bx, by, r, 0, Math.PI * 2);
         ctx.fill();
