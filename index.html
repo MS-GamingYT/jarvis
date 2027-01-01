@@ -4,7 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <meta name="theme-color" content="#020814" />
-  <title>J.A.R.V.I.S. // Mark VII Dual-Mode OS v10.0</title>
+  <title>J.A.R.V.I.S. // Mark VII Dual-Mode OS v10.1</title>
   <script>
     (function () {
       var s = document.createElement("script");
@@ -167,7 +167,7 @@
   <div class="corner c-tl"></div><div class="corner c-tr"></div>
   <div class="corner c-bl"></div><div class="corner c-br"></div>
 
-  <!-- Private Biometric Lock Screen (Passcode hidden) -->
+  <!-- Private Biometric Lock Screen -->
   <div id="lockScreen">
     <div class="lock-ring" id="lockRing">
       <span id="lockRingLabel">RESTRICTED</span>
@@ -237,8 +237,9 @@
       <button onclick="openMemoryVault()">Memory (<span id="memCount">0</span>)</button>
       <button onclick="toggleCamera()">Optical Cam</button>
       <button onclick="toggleHudTheme()">HUD: Cyan/Gold</button>
+      <button onclick="pairBluetoothDevice()">Bluetooth Link</button>
       <button onclick="openRoomPanel()">Room Control</button>
-      <button onclick="toggleDeviceMode()" id="modeToggleBtn">Device Preview</button>
+      <button onclick="toggleDeviceMode()" id="modeToggleBtn" style="grid-column: span 2;">Device Preview</button>
     </div>
   </div>
 
@@ -296,7 +297,6 @@
     let faceModelsLoaded = false;
     let ownerFaceDescriptor = null;
 
-    // Auto-detect if running inside standalone hardware wrapper (pywebview) or ?mode=device
     let isDeviceMode = Boolean(window.pywebview) || new URLSearchParams(window.location.search).get("mode") === "device";
 
     function applyRuntimeMode() {
@@ -366,6 +366,18 @@
     if (navigator.mediaDevices) {
       navigator.mediaDevices.addEventListener("devicechange", detectAudioOutput);
       detectAudioOutput();
+    }
+
+    async function pairBluetoothDevice() {
+      if (!navigator.bluetooth) {
+        showToast("Use System Bluetooth Menu for Audio");
+        return jarvisSpeak("Web Bluetooth hardware pairing is restricted in this tab, Sir. Connect headsets via your device Bluetooth menu for automatic private audio routing.");
+      }
+      try {
+        const device = await navigator.bluetooth.requestDevice({ acceptAllDevices: true });
+        showToast(`BT Linked: ${device.name || "Device"}`);
+        jarvisSpeak(`Bluetooth link established with ${device.name || "external hardware"}, Sir.`);
+      } catch (e) {}
     }
 
     // =========================================================
@@ -510,13 +522,11 @@
     // 3. DUAL-MODE OPTICAL VISION, MUSIC & HARDWARE RELAYS
     // =========================================================
     async function captureOpticalFrame() {
-      // Use standalone device OpenCV camera if running inside jarvis_device.py
       if (window.pywebview && window.pywebview.api && window.pywebview.api.capture_hardware_camera) {
         const hwFrame = await window.pywebview.api.capture_hardware_camera();
         if (hwFrame) return hwFrame;
       }
 
-      // Otherwise use browser webcam
       const box = document.getElementById("visionBox");
       const video = document.getElementById("webcam");
       if (!video.srcObject) {
@@ -714,13 +724,11 @@
       showToast("Room Webhook Saved");
     }
     async function triggerRoomAction(actionName, silent = false) {
-      // Trigger real GPIO pins if running on Raspberry Pi standalone hardware
       if (window.pywebview && window.pywebview.api && window.pywebview.api.trigger_gpio_relay) {
         if (/lights on/i.test(actionName)) await window.pywebview.api.trigger_gpio_relay("lights", "on");
         if (/lights off/i.test(actionName)) await window.pywebview.api.trigger_gpio_relay("lights", "off");
         if (/pc power/i.test(actionName)) await window.pywebview.api.trigger_gpio_relay("pc", "pulse");
       }
-      // Also fire optional Home Assistant / Smart Plug webhook
       const url = localStorage.getItem("jarvis_room_webhook");
       if (url) {
         try { await fetch(url, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ action: actionName }) }); } catch (e) {}
